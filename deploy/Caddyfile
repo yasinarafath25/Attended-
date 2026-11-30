@@ -1,0 +1,27 @@
+{
+	# Let's Encrypt uses this address for certificate expiry notices.
+	email {$ACME_EMAIL}
+}
+
+# Caddy obtains and renews the HTTPS certificate for this domain automatically.
+# The domain's DNS "A" record must point to this server's public IP first.
+{$DOMAIN} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Only the app's API is exposed.
+	@api path /health /api/*
+	handle @api {
+		reverse_proxy server:8080
+	}
+	handle {
+		respond "Not found" 404
+	}
+}

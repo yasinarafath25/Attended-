@@ -1,0 +1,43 @@
+# Production stack: Attendants server + Caddy (automatic HTTPS via Let's Encrypt).
+#   1. cp .env.example .env   and fill it in
+#   2. docker compose up -d --build
+# Data and daily backups live in ./data (back this folder up off the server too).
+services:
+  server:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "8080"
+      DATA_FILE: /data/attendants-state.json
+      BACKUP_DIR: /data/backups
+      TRUST_PROXY: "true"
+      # Never start the public demo company (known PINs) in production.
+      REQUIRE_SETUP: "true"
+      # Company time zone: dates/times in audit logs and "today" follow this.
+      JAVA_OPTS: "-Xmx512m -Duser.timezone=${TZ:-Asia/Dhaka}"
+    volumes:
+      - ./data:/data
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2.8.4
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - server
+
+volumes:
+  caddy_data:
+  caddy_config:
