@@ -1,5 +1,6 @@
 package com.company.attendants.feature.admin
 
+import androidx.compose.foundation.horizontalScroll
 import com.company.attendants.core.i18n.pick
 import com.company.attendants.core.i18n.LocalAppLanguage
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,10 @@ internal fun EmployeeEditor(
     val num = KeyboardOptions(keyboardType = KeyboardType.Decimal)
     val digits = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
 
-    var code by remember { mutableStateOf(p?.employeeCode.orEmpty()) }
+    // New employee: next serial code (EMP001, EMP002…) filled in automatically — HR can still change it.
+    var code by remember {
+        mutableStateOf(p?.employeeCode ?: ManagementRules.nextEmployeeCode(snapshot.employees.map { it.employeeCode }))
+    }
     var fullName by remember { mutableStateOf(p?.fullName.orEmpty()) }
     var nameBn by remember { mutableStateOf(p?.fullNameBn.orEmpty()) }
     var nameAr by remember { mutableStateOf(p?.fullNameAr.orEmpty()) }
@@ -78,8 +82,18 @@ internal fun EmployeeEditor(
     var role by remember { mutableStateOf(p?.role ?: UserRole.EMPLOYEE) }
     var department by remember { mutableStateOf(p?.department.orEmpty()) }
     var designation by remember { mutableStateOf(p?.designation.orEmpty()) }
-    var branchId by remember { mutableStateOf(p?.branchId ?: snapshot.branches.firstOrNull()?.id.orEmpty()) }
-    var shiftId by remember { mutableStateOf(p?.shiftId ?: snapshot.shifts.firstOrNull()?.id.orEmpty()) }
+    // Office: filled in automatically (the HR person's own office, else the first one) — can be changed.
+    var branchId by remember {
+        mutableStateOf(
+            p?.branchId
+                ?: snapshot.employees.firstOrNull { it.id == actorId }?.branchId?.takeIf { b -> snapshot.branches.any { it.id == b } }
+                ?: snapshot.branches.firstOrNull()?.id.orEmpty()
+        )
+    }
+    // Work hours are typed by HR (no fixed default). Existing employee: their current hours.
+    val currentShift = p?.shiftId?.let { id -> snapshot.shifts.firstOrNull { it.id == id } }
+    var startText by remember { mutableStateOf(currentShift?.let { ManagementRules.formatClock(it.startMinute) }.orEmpty()) }
+    var endText by remember { mutableStateOf(currentShift?.let { ManagementRules.formatClock(it.endMinute) }.orEmpty()) }
     var joining by remember { mutableStateOf((p?.joiningDate ?: snapshot.today).toString()) }
     var fieldStaff by remember { mutableStateOf(p?.isFieldStaff ?: false) }
     val salary = p?.salaryStructure
@@ -88,10 +102,18 @@ internal fun EmployeeEditor(
     var transport by remember { mutableStateOf(salary?.transportAllowance?.toString() ?: "0") }
     var food by remember { mutableStateOf(salary?.foodAllowance?.toString() ?: "0") }
     var other by remember { mutableStateOf(salary?.otherAllowance?.toString() ?: "0") }
-    var currency by remember { mutableStateOf(salary?.currency ?: CurrencyCode.SAR) }
-    var annual by remember { mutableStateOf((p?.annualLeaveBalance ?: 21).toString()) }
-    var sick by remember { mutableStateOf((p?.sickLeaveBalance ?: 14).toString()) }
-    var casual by remember { mutableStateOf((p?.casualLeaveBalance ?: 7).toString()) }
+    // New employee: the currency most staff are paid in (else Taka).
+    var currency by remember {
+        mutableStateOf(
+            salary?.currency
+                ?: snapshot.employees.groupingBy { it.salaryStructure.currency }.eachCount().maxByOrNull { it.value }?.key
+                ?: CurrencyCode.BDT
+        )
+    }
+    // Leave balances start empty for a new employee — HR fills them (empty = 0).
+    var annual by remember { mutableStateOf(p?.annualLeaveBalance?.toString().orEmpty()) }
+    var sick by remember { mutableStateOf(p?.sickLeaveBalance?.toString().orEmpty()) }
+    var casual by remember { mutableStateOf(p?.casualLeaveBalance?.toString().orEmpty()) }
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmDeactivate by remember { mutableStateOf(false) }
@@ -103,17 +125,30 @@ internal fun EmployeeEditor(
         val date = runCatching { LocalDate.parse(joining.trim()) }.getOrNull()
         val basicVal = basic.toDoubleOrNull()
         val allowances = listOf(housing, transport, food, other).map { it.ifBlank { "0" }.toDoubleOrNull() }
-        val leaves = listOf(annual, sick, casual).map { it.toIntOrNull() }
+        val leaves = listOf(annual, sick, casual).map { it.trim().ifBlank { "0" }.toIntOrNull() }
+        val startMin = ManagementRules.parseClock(startText)
+        val endMin = ManagementRules.parseClock(endText)
         error = when {
             date == null -> pick(lang, "যোগদানের তারিখ YYYY-MM-DD আকারে লিখুন (যেমন 2026-01-15)।", "Joining date must be YYYY-MM-DD.", "يجب أن يكون تاريخ الالتحاق بصيغة YYYY-MM-DD.")
             basicVal == null -> pick(lang, "সঠিক মূল বেতন লিখুন।", "Enter a valid basic salary.", "أدخل راتبًا أساسيًا صحيحًا.")
             allowances.any { it == null } -> pick(lang, "ভাতাগুলো সংখ্যায় লিখুন।", "Allowances must be numbers.", "يجب أن تكون البدلات أرقامًا.")
+            startMin == null || endMin == null -> pick(lang,
+                "কাজ শুরু ও শেষের সময় লিখুন, যেমন 09:00 ও 18:00 (২৪ ঘণ্টা হিসেবে)।",
+                "Enter work start and end time, e.g. 09:00 and 18:00 (24-hour).",
+                "أدخل وقت بدء العمل وانتهائه، مثل 09:00 و 18:00.")
             leaves.any { it == null } -> pick(lang, "ছুটির দিন পূর্ণ সংখ্যায় লিখুন।", "Leave balances must be whole numbers.", "يجب أن تكون أرصدة الإجازات أرقامًا صحيحة.")
             isNew && pin.isBlank() -> pick(lang, "নতুন কর্মীর জন্য লগইন PIN দিন।", "Set a sign-in PIN for the new employee.", "عيّن رقم PIN للموظف الجديد.")
             pin.isNotBlank() -> ManagementRules.validatePin(pin.trim())
             else -> null
         }
         if (error != null) return
+        // Hours unchanged -> keep the employee's current shift (it may be a split/flexible one).
+        val shiftId = currentShift?.takeIf { it.startMinute == startMin && it.endMinute == endMin }?.id
+            ?: viewModel.shiftForHours(startMin!!, endMin!!)
+        if (shiftId == null) {
+            error = viewModel.uiState.value.bannerMessage
+            return
+        }
         val profile = EmployeeProfile(
             employeeCode = code,
             fullName = fullName,
@@ -159,6 +194,12 @@ internal fun EmployeeEditor(
 
         EditorCard(pick(lang, "পরিচয়", "Identity", "الهوية")) {
             Field(pick(lang, "এমপ্লয়ি কোড * (লগইনে লাগবে)", "Employee code * (used to sign in)", "رمز الموظف *"), code) { code = it.uppercase() }
+            if (isNew) Text(
+                pick(lang, "ক্রমিক নম্বর অনুযায়ী নিজে থেকে বসানো হয়েছে — চাইলে বদলাতে পারেন।",
+                    "Filled in automatically by serial number — you can change it.",
+                    "تمت تعبئته تلقائيًا حسب التسلسل — يمكنك تغييره."),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Field(pick(lang, "পুরো নাম (ইংরেজিতে) *", "Full name (English) *", "الاسم الكامل *"), fullName) { fullName = it }
             Field("নাম (বাংলা)", nameBn) { nameBn = it }
             Field("الاسم (العربية)", nameAr) { nameAr = it }
@@ -171,8 +212,40 @@ internal fun EmployeeEditor(
             if (editingSelf) Text(pick(lang, "নিজের ভূমিকা নিজে বদলানো যায় না।", "You cannot change your own role.", "لا يمكنك تغيير دورك بنفسك."), style = MaterialTheme.typography.labelSmall)
             Field(pick(lang, "বিভাগ", "Department", "القسم"), department) { department = it }
             Field(pick(lang, "পদবি", "Designation", "المسمى"), designation) { designation = it }
-            ChoiceChips(pick(lang, "কোন অফিসে", "Office / branch", "الفرع"), snapshot.branches.map { it.id }, branchId, { id -> snapshot.branches.first { it.id == id }.name }) { branchId = it }
-            ChoiceChips(pick(lang, "কাজের সময় (শিফট)", "Work hours (shift)", "الوردية"), snapshot.shifts.map { it.id }, shiftId, { id -> snapshot.shifts.first { it.id == id }.name }) { shiftId = it }
+            ChoiceChips(pick(lang, "কোন অফিসে (নিজে থেকে বসানো — বদলাতে অন্যটায় চাপুন)", "Office / branch (filled in — tap another to change)", "الفرع (تلقائي — اضغط لتغييره)"), snapshot.branches.map { it.id }, branchId, { id -> snapshot.branches.first { it.id == id }.name }) { branchId = it }
+            Text(pick(lang, "কাজের সময় * (নিজে লিখুন, ২৪ ঘণ্টা হিসেবে)", "Work hours * (type them, 24-hour)", "ساعات العمل * (اكتبها بنظام 24 ساعة)"),
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Field(pick(lang, "শুরু (যেমন 09:00)", "Start (e.g. 09:00)", "البداية (09:00)"), startText, KeyboardOptions(keyboardType = KeyboardType.Number), Modifier.weight(1f)) { startText = it }
+                Field(pick(lang, "শেষ (যেমন 18:00)", "End (e.g. 18:00)", "النهاية (18:00)"), endText, KeyboardOptions(keyboardType = KeyboardType.Number), Modifier.weight(1f)) { endText = it }
+            }
+            val s = ManagementRules.parseClock(startText)
+            val e = ManagementRules.parseClock(endText)
+            if (s != null && e != null) {
+                val len = ManagementRules.shiftLength(s, e)
+                Text(
+                    com.company.attendants.core.i18n.localDigits(
+                        pick(lang, "মোট ${len / 60} ঘণ্টা ${len % 60} মিনিট", "Total ${len / 60} h ${len % 60} min", "المجموع ${len / 60} س ${len % 60} د") +
+                            if (e < s) pick(lang, " (রাতের শিফট — পরদিন শেষ)", " (night shift — ends next day)", " (وردية ليلية)") else "",
+                        lang
+                    ),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (snapshot.shifts.isNotEmpty()) {
+                Text(pick(lang, "অথবা আগের কোনো সময় থেকে বসান:", "Or copy hours from an existing shift:", "أو انسخ من وردية موجودة:"), style = MaterialTheme.typography.labelSmall)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    snapshot.shifts.forEach { sh ->
+                        androidx.compose.material3.AssistChip(
+                            onClick = {
+                                startText = ManagementRules.formatClock(sh.startMinute)
+                                endText = ManagementRules.formatClock(sh.endMinute)
+                            },
+                            label = { Text("${sh.name} (${ManagementRules.formatClock(sh.startMinute)}–${ManagementRules.formatClock(sh.endMinute)})") }
+                        )
+                    }
+                }
+            }
             Field(pick(lang, "যোগদানের তারিখ (YYYY-MM-DD)", "Joining date (YYYY-MM-DD)", "تاريخ الالتحاق"), joining) { joining = it }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = fieldStaff, onCheckedChange = { fieldStaff = it })
@@ -182,7 +255,8 @@ internal fun EmployeeEditor(
         }
 
         EditorCard(pick(lang, "মাসিক বেতন", "Monthly salary", "الراتب الشهري")) {
-            ChoiceChips(pick(lang, "মুদ্রা", "Currency", "العملة"), CurrencyCode.entries, currency, { it.code }) { currency = it }
+            Text(pick(lang, "মুদ্রা (চাপ দিয়ে তালিকা থেকে বাছাই করুন)", "Currency (tap to choose from the list)", "العملة (اضغط للاختيار)"), style = MaterialTheme.typography.labelMedium)
+            com.company.attendants.core.designsystem.CurrencyPickerButton(currency, { currency = it })
             Field(pick(lang, "মূল বেতন *", "Basic salary *", "الأساسي *"), basic, num) { basic = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(pick(lang, "বাসা ভাতা", "Housing", "السكن"), housing, num, Modifier.weight(1f)) { housing = it }
@@ -195,6 +269,12 @@ internal fun EmployeeEditor(
         }
 
         EditorCard(pick(lang, "ছুটি বাকি (দিন)", "Leave balance (days)", "رصيد الإجازات")) {
+            Text(
+                pick(lang, "প্রতিটি ধরনের জন্য কত দিন ছুটি পাবেন লিখুন। খালি রাখলে ০ ধরা হবে, পরে যেকোনো সময় বদলানো যাবে।",
+                    "Enter leave days for each type. Empty = 0; you can change them any time.",
+                    "أدخل أيام الإجازة لكل نوع. فارغ = 0، ويمكن التعديل لاحقًا."),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(pick(lang, "বার্ষিক", "Annual", "سنوية"), annual, num, Modifier.weight(1f)) { annual = it }
                 Field(pick(lang, "অসুস্থতা", "Sick", "مرضية"), sick, num, Modifier.weight(1f)) { sick = it }

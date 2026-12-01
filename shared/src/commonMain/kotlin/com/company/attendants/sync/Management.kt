@@ -110,4 +110,21 @@ object ManagementRules {
 
     fun formatClock(minute: Int): String =
         "${(minute / 60).toString().padStart(2, '0')}:${(minute % 60).toString().padStart(2, '0')}"
+
+    /**
+     * Next employee code by serial: EMP001, EMP002 … (after the highest EMPnnn already used).
+     * Other codes (ADMIN, HR002…) are ignored, so the staff serial keeps going.
+     */
+    fun nextEmployeeCode(existingCodes: Collection<String>, prefix: String = "EMP"): String {
+        val pattern = Regex("^${Regex.escape(prefix)}(\\d+)$", RegexOption.IGNORE_CASE)
+        val numbers = existingCodes.mapNotNull { pattern.find(it.trim())?.groupValues?.get(1) }
+        val width = maxOf(3, numbers.maxOfOrNull { it.length } ?: 3)
+        val taken = existingCodes.map { it.trim().uppercase() }.toSet()
+        var next = (numbers.maxOfOrNull { it.toLong() } ?: 0L) + 1
+        while ("$prefix${next.toString().padStart(width, '0')}".uppercase() in taken) next++
+        return prefix + next.toString().padStart(width, '0')
+    }
+
+    /** Working minutes between two clock times (overnight allowed: 22:00 → 06:00 = 8 h). */
+    fun shiftLength(startMinute: Int, endMinute: Int): Int = ((endMinute - startMinute) % 1440 + 1440) % 1440
 }

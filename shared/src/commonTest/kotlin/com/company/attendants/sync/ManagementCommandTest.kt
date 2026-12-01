@@ -131,4 +131,16 @@ class ManagementCommandTest {
         assertNull(ManagementRules.parseClock("8.30"))
         assertEquals("07:05", ManagementRules.formatClock(7 * 60 + 5))
     }
+
+    @Test
+    fun employeeCodesFollowTheSerialAndCurrenciesCoverTheWorld() {
+        assertEquals("EMP001", ManagementRules.nextEmployeeCode(listOf("ADMIN")))
+        assertEquals("EMP104", ManagementRules.nextEmployeeCode(listOf("ADM001", "EMP101", "HR002", "EMP103", "EMP102")))
+        assertEquals("EMP010", ManagementRules.nextEmployeeCode(listOf("EMP009", "emp003")))
+        assertEquals("EMP1000", ManagementRules.nextEmployeeCode(listOf("EMP999")))
+        assertEquals(8 * 60, ManagementRules.shiftLength(22 * 60, 6 * 60)) // night shift
+        assertEquals(9 * 60, ManagementRules.shiftLength(8 * 60, 17 * 60))
+        assertTrue(com.company.attendants.domain.model.CurrencyCode.entries.size in 150..200)
+        assertEquals(com.company.attendants.domain.model.CurrencyCode.USD, com.company.attendants.domain.model.CurrencyCode.fromCode("usd"))
+    }
 }

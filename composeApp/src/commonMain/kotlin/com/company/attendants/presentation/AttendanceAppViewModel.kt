@@ -678,6 +678,44 @@ class AttendanceAppViewModel(
         return result.first
     }
 
+    /**
+     * Work hours typed by HR for an employee: reuses a shift with exactly these hours, or creates one
+     * (weekly off, grace and overtime copied from the company's first shift). Returns its id, or null.
+     */
+    fun shiftForHours(startMinute: Int, endMinute: Int): String? {
+        val snap = data.value
+        snap.shifts.firstOrNull {
+            it.type == com.company.attendants.domain.model.ShiftType.FIXED && it.startMinute == startMinute && it.endMinute == endMinute
+        }?.let { return it.id }
+        val length = com.company.attendants.sync.ManagementRules.shiftLength(startMinute, endMinute)
+        if (length < 60) {
+            showBanner("Work hours must be at least 1 hour.", isError = true)
+            return null
+        }
+        val template = snap.shifts.firstOrNull()
+        val name = com.company.attendants.sync.ManagementRules.formatClock(startMinute) + "–" +
+            com.company.attendants.sync.ManagementRules.formatClock(endMinute)
+        val shift = Shift(
+            id = "",
+            name = name,
+            type = com.company.attendants.domain.model.ShiftType.FIXED,
+            startMinute = startMinute,
+            endMinute = endMinute,
+            gracePeriodMinutes = template?.gracePeriodMinutes ?: 15,
+            requiredDailyMinutes = length,
+            overtimeThresholdMinutes = template?.overtimeThresholdMinutes ?: 30,
+            regularOvertimeMultiplier = template?.regularOvertimeMultiplier ?: 1.5,
+            holidayOvertimeMultiplier = template?.holidayOvertimeMultiplier ?: 2.0,
+            weeklyOffDays = template?.weeklyOffDays ?: setOf(kotlinx.datetime.DayOfWeek.FRIDAY)
+        )
+        val result = repository.upsertShift(shift, actorId)
+        if (!result.first) {
+            showBanner(result.second, isError = true)
+            return null
+        }
+        return data.value.shifts.lastOrNull { it.startMinute == startMinute && it.endMinute == endMinute && it.name == name }?.id
+    }
+
     fun deleteShift(shiftId: String) = report(repository.deleteShift(shiftId, actorId))
 
     fun updateCompanyName(name: String) = report(repository.updateCompanyName(name, actorId))

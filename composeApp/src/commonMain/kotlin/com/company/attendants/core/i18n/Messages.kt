@@ -144,6 +144,8 @@ object Messages {
         fixed("""^At least one branch must remain""", "অন্তত একটি ব্রাঞ্চ থাকতে হবে।", "يجب أن يبقى فرع واحد على الأقل."),
         Rule(Regex("""^Shift '(.+)' deleted"""), { "শিফট \"${it.groupValues[1]}\" মুছে ফেলা হয়েছে।" }, { "تم حذف الوردية ${it.groupValues[1]}." }),
         Rule(Regex("""^Shift is assigned to (\d+) employee"""), { "এই শিফটে ${it.groupValues[1]} জন কর্মী আছেন — আগে তাদের অন্য শিফটে দিন।" }, { "هذه الوردية لـ ${it.groupValues[1]} موظف — انقلهم أولاً." }),
+        fixed("""^Work hours must be at least 1 hour""", "কাজের সময় অন্তত ১ ঘণ্টা হতে হবে।", "يجب أن تكون ساعات العمل ساعة واحدة على الأقل."),
+        Rule(Regex("""^Shift '(.+)' (created|saved)\."""), { "শিফট \"${it.groupValues[1]}\" সংরক্ষিত ✓" }, { "تم حفظ الوردية ${it.groupValues[1]} ✓" }),
         fixed("""^At least one shift must remain""", "অন্তত একটি শিফট থাকতে হবে।", "يجب أن تبقى وردية واحدة على الأقل."),
         fixed("""^Company name is required""", "কোম্পানির নাম লিখুন।", "اسم الشركة مطلوب."),
         fixed("""^Company name updated""", "কোম্পানির নাম বদলানো হয়েছে ✓", "تم تحديث اسم الشركة ✓"),
