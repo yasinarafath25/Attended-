@@ -1,4 +1,4 @@
-package com.company.attendants.server
+package com.company.attendants.sync
 
 import com.company.attendants.data.repository.AttendanceStateSnapshot
 import com.company.attendants.domain.model.AuditLogEntry
@@ -9,7 +9,6 @@ import com.company.attendants.domain.model.SalaryStructure
 import com.company.attendants.domain.model.Shift
 import com.company.attendants.domain.model.ShiftType
 import com.company.attendants.domain.model.UserRole
-import com.company.attendants.sync.ManagementRules
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 
@@ -98,7 +97,7 @@ data class CompanySetup(
 
     companion object {
         /** Reads setup from environment variables; null when ADMIN_PIN is not set (demo company is used). */
-        fun fromEnvironment(env: Map<String, String> = System.getenv()): CompanySetup? {
+        fun fromEnvironment(env: Map<String, String>): CompanySetup? {
             val pin = env["ADMIN_PIN"]?.trim().orEmpty()
             if (pin.isEmpty()) return null
             return CompanySetup(

@@ -1,5 +1,6 @@
 package com.company.attendants.server
 
+import com.company.attendants.sync.CompanySetup
 import com.company.attendants.data.repository.AttendanceStateSnapshot
 import com.company.attendants.data.seed.DemoSeedData
 import com.company.attendants.domain.model.Employee
@@ -11,6 +12,7 @@ import com.company.attendants.sync.FaceCheckResponse
 import com.company.attendants.sync.FaceVerifyResponse
 import com.company.attendants.sync.LoginRequest
 import com.company.attendants.sync.LoginResponse
+import com.company.attendants.sync.SignupRequest
 import com.company.attendants.sync.ManagementRules
 import com.company.attendants.sync.SnapshotVisibility
 import com.company.attendants.sync.SyncRequest
@@ -42,15 +44,21 @@ class AttendanceService(
     /** Face photos (HR reference photos and check-in selfies). */
     val photos: PhotoStore = InMemoryPhotoStore(),
     /** Matches check-in selfies with the HR photo. Disabled = selfies are only kept for HR review. */
-    val faceMatcher: FaceMatcher = DisabledFaceMatcher
+    val faceMatcher: FaceMatcher = DisabledFaceMatcher,
+    /**
+     * First start without company data: instead of the demo, wait for a sign-up from the app.
+     * The app must send this code (shown in the server log), so nobody else can claim the server.
+     */
+    private val signupCode: String? = null
 ) {
     private val mutex = Mutex()
     private val loaded: ServerState? = store.load()
 
     /** What this start did: "loaded", "created-empty" or "created-demo". */
     val startMode: String = when {
-        loaded != null -> "loaded"
+        loaded != null -> if (loaded.setupPending) "awaiting-signup" else "loaded"
         setup != null -> "created-empty"
+        signupCode != null -> "awaiting-signup"
         else -> "created-demo"
     }
 
@@ -74,6 +82,9 @@ class AttendanceService(
             val problems = setup.problems()
             require(problems.isEmpty()) { "Invalid company setup: " + problems.joinToString(" ") }
             return ServerState(snapshot = secure(setup.toSnapshot(today(), nowLabel())))
+        }
+        if (signupCode != null) {
+            return ServerState(snapshot = AttendanceStateSnapshot(companyName = "", today = today()), setupPending = true)
         }
         val seed = DemoSeedData.create(today()).let { s ->
             // Demo devices are fictional; real phones bind on their first sign-in.
@@ -118,6 +129,7 @@ class AttendanceService(
 
     suspend fun login(req: LoginRequest, clientAddress: String = "unknown"): LoginResponse = mutex.withLock {
         throttle.check(req.identifier, clientAddress)
+        if (state.setupPending) throw ApiException(409, MSG_NO_COMPANY)
         val id = req.identifier.trim().lowercase()
         val emp = state.snapshot.employees.firstOrNull {
             it.employeeCode.lowercase() == id || it.email.lowercase() == id ||
@@ -145,6 +157,43 @@ class AttendanceService(
         commit(state.copy(snapshot = bind.snapshot, sessionRecords = liveSessions(t) + (PinHasher.sha256(token) to record)))
         val fresh = state.snapshot.employees.first { it.id == emp.id }
         LoginResponse(token = token, employeeId = emp.id, snapshot = viewFor(fresh))
+    }
+
+    /** True while the server has no company and waits for the first sign-up. */
+    val needsSignup: Boolean get() = state.setupPending
+
+    /**
+     * Creates the company and its Super Admin (first start only), then signs that admin in.
+     * Refused once a company exists, or with a wrong setup code (counted like a wrong PIN).
+     */
+    suspend fun signup(req: SignupRequest, clientAddress: String = "unknown"): LoginResponse {
+        mutex.withLock {
+            throttle.check("signup", clientAddress)
+            if (!state.setupPending) throw ApiException(409, MSG_COMPANY_EXISTS)
+            val expected = signupCode.orEmpty()
+            if (expected.isEmpty() || !java.security.MessageDigest.isEqual(expected.toByteArray(), req.setupCode.trim().toByteArray())) {
+                throttle.recordFailure("signup", clientAddress)
+                throw ApiException(403, MSG_BAD_SETUP_CODE)
+            }
+            val problems = signupProblems(req)
+            if (problems != null) throw ApiException(400, problems)
+            if (req.deviceId.isBlank()) throw ApiException(400, "Device id is required.")
+        }
+        // PIN hashing is slow: done outside the lock.
+        val setup = CompanySetup(
+            companyName = req.companyName.trim(),
+            adminCode = req.adminCode.trim().uppercase(),
+            adminName = req.adminName.trim(),
+            adminPin = PinHasher.hash(req.pin.trim()),
+            currency = com.company.attendants.domain.model.CurrencyCode.fromCode(req.currency)
+                ?: com.company.attendants.domain.model.CurrencyCode.BDT
+        )
+        mutex.withLock {
+            if (!state.setupPending) throw ApiException(409, MSG_COMPANY_EXISTS)
+            commit(state.copy(snapshot = setup.toSnapshot(today(), nowLabel()), setupPending = false))
+        }
+        throttle.recordSuccess("signup")
+        return login(LoginRequest(setup.adminCode, req.pin.trim(), req.deviceId), clientAddress)
     }
 
     suspend fun logout(token: String) = mutex.withLock {
@@ -322,6 +371,18 @@ class AttendanceService(
     companion object {
         const val MAX_REMEMBERED_COMMANDS = 20_000
         const val MAX_COMMANDS_PER_SYNC = 200
+        const val MSG_NO_COMPANY = "No company on this server yet. Choose Management and create your company first."
+        const val MSG_COMPANY_EXISTS = "This server already has a company. Sign in instead."
+        const val MSG_BAD_SETUP_CODE = "Wrong setup code. It is shown in the server log on first start."
+
+        /** Same checks the app shows; null = OK. */
+        fun signupProblems(req: SignupRequest): String? = when {
+            req.companyName.isBlank() -> "Company name is required."
+            req.adminName.isBlank() -> "Your name is required."
+            req.adminCode.isBlank() || req.adminCode.contains(' ') -> "Admin ID must not be empty or contain spaces."
+            else -> ManagementRules.validatePin(req.pin.trim())
+        }
+
         const val MSG_SELFIE_REQUIRED = "A live face photo is required for attendance."
         const val MSG_PHOTO_NOT_UPLOADED = "The photo did not reach the server. Please try again."
     }

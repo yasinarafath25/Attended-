@@ -111,12 +111,10 @@ fun App(
                         strings = strings,
                         language = uiState.language,
                         darkMode = uiState.darkMode,
-                        deviceId = viewModel.deviceId,
-                        employees = snapshot.employees,
                         onLanguageChange = viewModel::setLanguage,
                         onToggleDarkMode = viewModel::toggleDarkMode,
                         onLogin = viewModel::loginWithCredentials,
-                        onQuickLogin = viewModel::quickLogin,
+                        onSignup = viewModel::signUpCompany,
                         serverUrl = sync.serverUrl,
                         isLoggingIn = uiState.isLoggingIn,
                         onServerUrlChange = viewModel::setServerUrl
@@ -236,8 +234,8 @@ fun App(
             ) { innerPadding ->
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        // Admins can also use the app as an employee (their own attendance) — clearly labelled.
-                        if (currentEmployee.role.hasAdminAccess) {
+                        // Management and employee screens are separate doors (chosen at sign-in); no switching here.
+                        if (false) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                                 horizontalArrangement = Arrangement.End

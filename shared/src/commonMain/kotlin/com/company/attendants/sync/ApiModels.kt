@@ -9,6 +9,8 @@ object ApiRoutes {
     const val HEALTH = "/health"
     const val LOGIN = "/api/auth/login"
     const val LOGOUT = "/api/auth/logout"
+    /** First start only: create the company and its first admin from the app (needs the server's setup code). */
+    const val SIGNUP = "/api/auth/signup"
     const val SYNC = "/api/sync"
     /** POST (upload JPEG body) / GET (download) a face photo: /api/photos/{id} */
     const val PHOTOS = "/api/photos"
@@ -32,6 +34,18 @@ data class FaceVerifyResponse(
 
 @Serializable
 data class LoginRequest(val identifier: String, val pin: String, val deviceId: String)
+
+@Serializable
+data class SignupRequest(
+    val companyName: String,
+    val adminName: String,
+    val adminCode: String,
+    val pin: String,
+    val deviceId: String,
+    /** One-time code printed in the server log on first start (blank in demo / local mode). */
+    val setupCode: String = "",
+    val currency: String = "BDT"
+)
 
 @Serializable
 data class LoginResponse(val token: String, val employeeId: String, val snapshot: AttendanceStateSnapshot)

@@ -26,6 +26,10 @@ object StorageKeys {
     const val LANGUAGE = "attendants.pref.language"
     const val DARK_MODE = "attendants.pref.darkMode"
     const val SESSION_EMPLOYEE_ID = "attendants.session.employeeId"
+    /** "MANAGEMENT" or "EMPLOYEE": which door the user signed in through. */
+    const val SESSION_PORTAL = "attendants.session.portal"
+    /** "true" once a company was created on this phone (local mode), so it is never overwritten. */
+    const val LOCAL_COMPANY = "attendants.local.companyCreated"
     const val SERVER_URL = "attendants.server.url"
     const val SERVER_TOKEN = "attendants.server.token"
     const val SERVER_SNAPSHOT = "attendants.server.snapshot.v1"

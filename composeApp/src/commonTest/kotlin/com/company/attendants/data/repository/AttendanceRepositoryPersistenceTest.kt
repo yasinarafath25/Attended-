@@ -53,6 +53,23 @@ class AttendanceRepositoryPersistenceTest {
     }
 
     @Test
+    fun companyCreatedOnThePhoneReplacesTheDemoAndSurvivesRestart() {
+        val store = InMemoryKeyValueStore()
+        val repo = AttendanceRepository(FakeBridge(), store, persistenceScope = null)
+        val admin = repo.createLocalCompany(
+            com.company.attendants.sync.CompanySetup("9 Star BD", "ADMIN", "Yasin", "482913",
+                currency = com.company.attendants.domain.model.CurrencyCode.BDT)
+        )
+        assertEquals("ADMIN", admin.employeeCode)
+        assertTrue(repo.hasLocalCompany)
+        val again = AttendanceRepository(FakeBridge(), store, persistenceScope = null)
+        assertEquals("9 Star BD", again.state.value.companyName)
+        assertEquals(1, again.state.value.employees.size) // demo staff are gone
+        assertNotNull(again.findEmployeeByCredentials("admin", "482913"))
+        assertNull(again.findEmployeeByCredentials("ADM001", "1234"))
+    }
+
+    @Test
     fun corruptDataFallsBackToSeed() {
         val store = InMemoryKeyValueStore()
         store.putString(StorageKeys.SNAPSHOT, "{not json")

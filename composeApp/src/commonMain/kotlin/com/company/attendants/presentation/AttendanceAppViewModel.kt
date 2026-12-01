@@ -71,6 +71,9 @@ enum class TeamLaunch {
     ADD_SHIFT
 }
 
+/** Which door the user signed in through: the company panel, or an employee's own screens. */
+enum class Portal { MANAGEMENT, EMPLOYEE }
+
 enum class FaceCaptureMode {
     OFFICE,
     FIELD,
@@ -135,11 +138,13 @@ class AttendanceAppViewModel(
         val dark = store.getString(StorageKeys.DARK_MODE) == "true"
         val sessionEmp = store.getString(StorageKeys.SESSION_EMPLOYEE_ID)
             ?.let { id -> repository.state.value.employees.firstOrNull { it.id == id } }
+        val portal = store.getString(StorageKeys.SESSION_PORTAL)?.let { p -> Portal.entries.firstOrNull { it.name == p } }
+        val management = portal == Portal.MANAGEMENT && sessionEmp?.role?.hasAdminAccess == true
         return AppUiState(
             language = language,
             darkMode = dark,
             loggedInEmployeeId = sessionEmp?.id,
-            workspaceMode = if (sessionEmp?.role?.hasAdminAccess == true) WorkspaceMode.ADMIN else WorkspaceMode.EMPLOYEE
+            workspaceMode = if (management) WorkspaceMode.ADMIN else WorkspaceMode.EMPLOYEE
         )
     }
 
@@ -233,7 +238,8 @@ class AttendanceAppViewModel(
 
     // ------------------------------------------------------------------ auth
 
-    fun loginWithCredentials(identifier: String, pin: String) {
+    /** Sign-in through the chosen door. Management needs an owner / HR / manager account. */
+    fun loginWithCredentials(portal: Portal, identifier: String, pin: String) {
         if (identifier.isBlank() || pin.isBlank()) {
             showBanner("Enter your employee code and PIN.", isError = true)
             return
@@ -242,7 +248,12 @@ class AttendanceAppViewModel(
             _uiState.update { it.copy(isLoggingIn = true) }
             viewModelScope.launch {
                 runCatching { repository.serverLogin(identifier, pin) }
-                    .onSuccess { emp -> startSession(emp) }
+                    .onSuccess { emp ->
+                        if (portal == Portal.MANAGEMENT && !emp.role.hasAdminAccess) {
+                            repository.serverLogout()
+                            showBanner(MSG_NOT_MANAGEMENT, isError = true)
+                        } else startSession(emp, portal)
+                    }
                     .onFailure { showBanner(it.message ?: "Sign-in failed", isError = true) }
                 _uiState.update { it.copy(isLoggingIn = false) }
             }
@@ -250,41 +261,68 @@ class AttendanceAppViewModel(
         }
         val emp = repository.findEmployeeByCredentials(identifier, pin)
         if (emp == null) {
-            showBanner("Invalid credentials or PIN. Try ADM001 / 1234 or EMP101 / 1111.", isError = true)
+            showBanner("Invalid credentials or PIN.", isError = true)
             return
         }
-        loginEmployee(emp)
+        if (portal == Portal.MANAGEMENT && !emp.role.hasAdminAccess) {
+            showBanner(MSG_NOT_MANAGEMENT, isError = true)
+            return
+        }
+        loginEmployee(emp, portal)
     }
 
-    /** One-tap demo cards (demo mode only). */
-    fun quickLogin(employeeId: String) {
-        if (repository.isServerMode) return
-        val emp = data.value.employees.firstOrNull { it.id == employeeId } ?: return
-        loginEmployee(emp, bypassDeviceMismatchForDemo = true)
+    /** Management "create company": on the server (first start, with its setup code) or on this phone. */
+    fun signUpCompany(form: com.company.attendants.feature.auth.CompanySignup) {
+        val setup = com.company.attendants.sync.CompanySetup(
+            companyName = form.companyName,
+            adminCode = form.adminCode.uppercase(),
+            adminName = form.adminName,
+            adminPin = form.pin,
+            currency = form.currency
+        )
+        if (repository.isServerMode) {
+            _uiState.update { it.copy(isLoggingIn = true) }
+            viewModelScope.launch {
+                runCatching { repository.serverSignup(setup, form.setupCode) }
+                    .onSuccess { emp -> startSession(emp, Portal.MANAGEMENT, "Company created. Welcome!") }
+                    .onFailure { showBanner(it.message ?: "Sign-up failed", isError = true) }
+                _uiState.update { it.copy(isLoggingIn = false) }
+            }
+            return
+        }
+        if (repository.hasLocalCompany) {
+            showBanner(MSG_LOCAL_COMPANY_EXISTS, isError = true)
+            return
+        }
+        val admin = repository.createLocalCompany(setup)
+        repository.bindDeviceIfNeeded(admin.id)
+        startSession(admin, Portal.MANAGEMENT, "Company created. Welcome!")
     }
 
-    private fun loginEmployee(emp: Employee, bypassDeviceMismatchForDemo: Boolean = false) {
+    private fun loginEmployee(emp: Employee, portal: Portal) {
         val (deviceOk, boundId) = repository.bindDeviceIfNeeded(emp.id)
-        if (!deviceOk && !bypassDeviceMismatchForDemo) {
+        if (!deviceOk) {
             showBanner(
                 "Proxy Blocked: Account locked to device $boundId. Ask Admin to reset device.",
                 isError = true
             )
             return
         }
-        startSession(emp)
+        startSession(emp, portal)
     }
 
-    private fun startSession(emp: Employee) {
+    private fun startSession(emp: Employee, portal: Portal, welcome: String? = null) {
         store.putString(StorageKeys.SESSION_EMPLOYEE_ID, emp.id)
+        store.putString(StorageKeys.SESSION_PORTAL, portal.name)
+        val management = portal == Portal.MANAGEMENT && emp.role.hasAdminAccess
         _uiState.update {
             it.copy(
                 loggedInEmployeeId = emp.id,
-                workspaceMode = if (emp.role.hasAdminAccess) WorkspaceMode.ADMIN else WorkspaceMode.EMPLOYEE,
+                workspaceMode = if (management) WorkspaceMode.ADMIN else WorkspaceMode.EMPLOYEE,
                 employeeTab = EmployeeTab.HOME,
                 adminTab = AdminTab.DASHBOARD,
                 adminTool = null,
-                bannerMessage = "Signed in as ${emp.fullName} (${emp.role.name})",
+                bannerMessage = welcome ?: "Signed in as ${emp.fullName} (${emp.role.name})",
                 bannerIsError = false
             )
         }
@@ -294,6 +332,7 @@ class AttendanceAppViewModel(
     private fun endSession() {
         autoSyncJob?.cancel()
         store.remove(StorageKeys.SESSION_EMPLOYEE_ID)
+        store.remove(StorageKeys.SESSION_PORTAL)
         _uiState.update { it.copy(loggedInEmployeeId = null) }
     }
 
@@ -797,3 +836,5 @@ class AttendanceAppViewModel(
 }
 
 private const val MSG_NO_FACE_PHOTO = "No face photo registered yet. Ask HR to add your photo."
+private const val MSG_NOT_MANAGEMENT = "This is not a management account. Go back and choose Employee."
+private const val MSG_LOCAL_COMPANY_EXISTS = "A company already exists on this phone. Sign in instead."

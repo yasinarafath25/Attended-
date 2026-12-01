@@ -142,6 +142,7 @@ class AttendanceRepository(
     /** Wipes all saved data and reloads the demo company (demo mode only). */
     fun resetToDemoData() {
         store.remove(StorageKeys.SNAPSHOT)
+        store.remove(StorageKeys.LOCAL_COMPANY)
         if (!isServerMode) {
             _state.value = DemoSeedData.create(todayDate).copy(activeMonthLabel = monthLabel(todayDate))
         }
@@ -227,14 +228,46 @@ class AttendanceRepository(
     }
 
     /** Server login. Returns the signed-in employee or throws with a user-readable message. */
-    suspend fun serverLogin(identifier: String, pin: String): Employee {
-        val res = try {
-            apiFactory(serverUrl).login(identifier, pin, currentDeviceId)
-        } catch (e: ApiFailure) {
-            throw IllegalStateException(e.message)
-        } catch (e: Exception) {
-            throw IllegalStateException("Cannot reach server at $serverUrl (${e.message ?: "network error"})")
-        }
+    suspend fun serverLogin(identifier: String, pin: String): Employee =
+        acceptLogin(serverCall { apiFactory(serverUrl).login(identifier, pin, currentDeviceId) })
+
+    /** Creates the company on the server (first start only) and signs its first admin in. */
+    suspend fun serverSignup(form: com.company.attendants.sync.CompanySetup, setupCode: String): Employee =
+        acceptLogin(serverCall {
+            apiFactory(serverUrl).signup(
+                com.company.attendants.sync.SignupRequest(
+                    companyName = form.companyName,
+                    adminName = form.adminName,
+                    adminCode = form.adminCode,
+                    pin = form.adminPin,
+                    deviceId = currentDeviceId,
+                    setupCode = setupCode,
+                    currency = form.currency.code
+                )
+            )
+        })
+
+    /** True once a company was created on this phone (local mode). */
+    val hasLocalCompany: Boolean get() = store.getString(StorageKeys.LOCAL_COMPANY) == "true"
+
+    /** Local mode (no server): replaces the demo data with a new, empty company on this phone. */
+    fun createLocalCompany(form: com.company.attendants.sync.CompanySetup): Employee {
+        val snap = form.toSnapshot(todayDate, currentTimeLabel())
+        _state.value = snap.copy(activeMonthLabel = monthLabel(todayDate))
+        persist()
+        store.putString(StorageKeys.LOCAL_COMPANY, "true")
+        return snap.employees.first()
+    }
+
+    private suspend fun <T> serverCall(block: suspend () -> T): T = try {
+        block()
+    } catch (e: ApiFailure) {
+        throw IllegalStateException(e.message)
+    } catch (e: Exception) {
+        throw IllegalStateException("Cannot reach server at $serverUrl (${e.message ?: "network error"})")
+    }
+
+    private fun acceptLogin(res: com.company.attendants.sync.LoginResponse): Employee {
         sessionToken = res.token
         store.putString(StorageKeys.SERVER_TOKEN, res.token)
         _state.value = res.snapshot.copy(today = todayDate, activeMonthLabel = monthLabel(todayDate))

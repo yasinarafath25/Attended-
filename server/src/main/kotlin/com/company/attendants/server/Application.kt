@@ -1,10 +1,12 @@
 package com.company.attendants.server
 
+import com.company.attendants.sync.CompanySetup
 import com.company.attendants.data.repository.SnapshotJson
 import com.company.attendants.domain.model.Employee
 import com.company.attendants.sync.ApiError
 import com.company.attendants.sync.ApiRoutes
 import com.company.attendants.sync.LoginRequest
+import com.company.attendants.sync.SignupRequest
 import com.company.attendants.sync.SyncRequest
 import com.company.attendants.sync.FaceVerifyResponse
 import io.ktor.http.ContentType
@@ -50,18 +52,18 @@ import java.io.File
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
     val dataFile = File(System.getenv("DATA_FILE") ?: "server-data/attendants-state.json")
-    val setup = CompanySetup.fromEnvironment()
-    if (System.getenv("REQUIRE_SETUP").equals("true", ignoreCase = true) && setup == null && !dataFile.exists()) {
-        System.err.println(
-            "REFUSING TO START: no company data yet and ADMIN_PIN is not set. " +
-                "Set COMPANY_NAME, ADMIN_CODE and ADMIN_PIN (4-8 digits) for the first start. " +
-                "The demo company is never created when REQUIRE_SETUP=true."
-        )
-        kotlin.system.exitProcess(2)
-    }
+    val setup = CompanySetup.fromEnvironment(System.getenv())
+    // REQUIRE_SETUP=true and no ADMIN_PIN: no demo company — wait for "Create company" from the app,
+    // protected by a one-time setup code (SETUP_CODE, or a random one printed below).
+    val requireSetup = System.getenv("REQUIRE_SETUP").equals("true", ignoreCase = true)
+    val signupCode = if (requireSetup && setup == null) {
+        System.getenv("SETUP_CODE")?.trim()?.takeIf { it.length >= 6 }
+            ?: (1..8).map { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[java.security.SecureRandom().nextInt(32)] }.joinToString("")
+    } else null
     val idleDays = System.getenv("SESSION_IDLE_DAYS")?.toLongOrNull() ?: 30
     val service = AttendanceService(
         FileServerStore(dataFile), setup,
+        signupCode = signupCode,
         sessionIdleMillis = idleDays * 24 * 3_600_000,
         photos = FilePhotoStore(File(dataFile.absoluteFile.parentFile, "photos")),
         faceMatcher = OpenCvFaceMatcher.fromEnvironment()
@@ -90,6 +92,12 @@ fun main() {
             }
         }
         "created-demo" -> println("Created DEMO company (set ADMIN_PIN etc. on first start for a real empty company).")
+        "awaiting-signup" -> {
+            println("==================================================================")
+            println(" No company yet. In the app: Management > Create company.")
+            println(" SETUP CODE: $signupCode")
+            println("==================================================================")
+        }
         else -> if (setup != null) println("Existing data loaded; ADMIN_PIN/COMPANY_NAME setup variables are ignored.")
     }
     embeddedServer(Netty, port = port, host = "0.0.0.0") { attendantsModule(service, trustProxy) }.start(wait = true)
@@ -132,6 +140,10 @@ fun Application.attendantsModule(
 
         post(ApiRoutes.LOGIN) {
             call.respond(service.login(call.receive<LoginRequest>(), call.request.origin.remoteHost))
+        }
+
+        post(ApiRoutes.SIGNUP) {
+            call.respond(service.signup(call.receive<SignupRequest>(), call.request.origin.remoteHost))
         }
 
         post(ApiRoutes.LOGOUT) {

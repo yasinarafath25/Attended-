@@ -8,6 +8,7 @@ import com.company.attendants.sync.FaceCheckResponse
 import com.company.attendants.sync.FaceVerifyResponse
 import com.company.attendants.sync.LoginRequest
 import com.company.attendants.sync.LoginResponse
+import com.company.attendants.sync.SignupRequest
 import com.company.attendants.sync.SyncRequest
 import com.company.attendants.sync.SyncResponse
 import io.ktor.client.HttpClient
@@ -39,6 +40,12 @@ class AttendanceApiClient(
         http.post(base + ApiRoutes.LOGIN) {
             contentType(ContentType.Application.Json)
             setBody(LoginRequest(identifier, pin, deviceId))
+        }.orThrow().body()
+
+    suspend fun signup(request: SignupRequest): LoginResponse =
+        http.post(base + ApiRoutes.SIGNUP) {
+            contentType(ContentType.Application.Json)
+            setBody(request)
         }.orThrow().body()
 
     suspend fun sync(token: String, commands: List<CommandEnvelope>): SyncResponse =

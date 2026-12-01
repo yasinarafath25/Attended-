@@ -16,7 +16,9 @@ data class ServerState(
     /** Legacy (v1) plain token -> employee id. Migrated into [sessionRecords] on load; always empty after that. */
     val sessions: Map<String, String> = emptyMap(),
     /** SHA-256(token) -> session. Tokens themselves are never stored, so a leaked data file can't be used to log in. */
-    val sessionRecords: Map<String, SessionRecord> = emptyMap()
+    val sessionRecords: Map<String, SessionRecord> = emptyMap(),
+    /** No company yet: waiting for the first "create company" sign-up from the app. */
+    val setupPending: Boolean = false
 )
 
 @Serializable

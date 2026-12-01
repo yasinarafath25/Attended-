@@ -1,5 +1,6 @@
 package com.company.attendants.server
 
+import com.company.attendants.sync.CompanySetup
 import com.company.attendants.data.repository.SnapshotJson
 import com.company.attendants.domain.model.RequestType
 import com.company.attendants.sync.ApiRoutes
@@ -9,6 +10,7 @@ import com.company.attendants.sync.EmployeeProfile
 import com.company.attendants.domain.model.SalaryStructure
 import com.company.attendants.sync.LoginRequest
 import com.company.attendants.sync.LoginResponse
+import com.company.attendants.sync.SignupRequest
 import com.company.attendants.sync.SyncRequest
 import com.company.attendants.sync.SyncResponse
 import io.ktor.client.HttpClient
@@ -206,5 +208,38 @@ class ServerApiTest {
             application { attendantsModule(AttendanceService(FileServerStore(file))) }
             assertEquals(HttpStatusCode.OK, jsonClient().login("EMP101", "1111", "PHONE-A").status)
         }
+    }
+
+    @Test
+    fun companySignupFromTheAppWorksOnceWithTheSetupCode() = testApplication {
+        val service = AttendanceService(InMemoryServerStore(), signupCode = "ABCD2345")
+        application { attendantsModule(service) }
+        val client = jsonClient()
+        assertTrue(service.needsSignup)
+        fun req(code: String, company: String = "9 Star BD") =
+            SignupRequest(company, "Yasin", "admin", "482913", "PHONE-OWNER", setupCode = code, currency = "BDT")
+        suspend fun signup(r: SignupRequest) = client.post(ApiRoutes.SIGNUP) { contentType(ContentType.Application.Json); setBody(r) }
+
+        // Nobody can sign in before the company exists.
+        assertEquals(HttpStatusCode.Conflict, client.post(ApiRoutes.LOGIN) {
+            contentType(ContentType.Application.Json); setBody(LoginRequest("ADMIN", "482913", "PHONE-OWNER"))
+        }.status)
+        assertEquals(HttpStatusCode.Forbidden, signup(req("WRONG000")).status)
+        assertEquals(HttpStatusCode.BadRequest, signup(req("ABCD2345", company = " ")).status)
+
+        val ok = signup(req("ABCD2345"))
+        assertEquals(HttpStatusCode.OK, ok.status)
+        val res: LoginResponse = ok.body()
+        assertEquals("9 Star BD", res.snapshot.companyName)
+        val admin = res.snapshot.employees.single()
+        assertEquals("ADMIN", admin.employeeCode)
+        assertEquals(com.company.attendants.domain.model.UserRole.SUPER_ADMIN, admin.role)
+        assertFalse(service.needsSignup)
+
+        // Second sign-up is refused; normal sign-in works.
+        assertEquals(HttpStatusCode.Conflict, signup(req("ABCD2345", company = "Other")).status)
+        assertEquals(HttpStatusCode.OK, client.post(ApiRoutes.LOGIN) {
+            contentType(ContentType.Application.Json); setBody(LoginRequest("ADMIN", "482913", "PHONE-OWNER"))
+        }.status)
     }
 }
