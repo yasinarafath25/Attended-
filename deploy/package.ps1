@@ -5,6 +5,10 @@ $root = Split-Path -Parent $PSScriptRoot
 
 Push-Location $root
 try {
+    # Gradle 8.13 needs JDK 17-21 (a newer default Java fails). Use an installed JDK 21 if there is one.
+    $jdk = Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory -Filter "jdk-21*" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($jdk) { $env:JAVA_HOME = $jdk.FullName }
+
     & .\gradlew.bat :server:installDist --console=plain -q
     if ($LASTEXITCODE -ne 0) { throw "Server build failed" }
 
