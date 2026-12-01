@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# One-time setup on an Oracle Cloud "Always Free" Ubuntu server (ARM Ampere A1 or AMD micro).
+# One-time setup on a fresh Ubuntu server (Oracle Cloud Always Free, Google Cloud e2-micro, any VPS).
 # Usage (on the server, in the folder where attendants-deploy.tar.gz was uploaded):
-#     bash oracle-setup.sh
+#     bash server-setup.sh
 # Safe to run again: it skips what is already done.
 set -euo pipefail
 
@@ -18,8 +18,8 @@ else
 fi
 
 echo "== 2/5 Opening ports 80 and 443 in the server firewall =="
-# Oracle's Ubuntu images block everything except SSH with iptables. (Also open them in the
-# Oracle web console: Networking > VCN > Security List > Ingress rules — see the guide.)
+# Oracle's Ubuntu images block everything except SSH with iptables (harmless elsewhere). Also open them in the
+# cloud console firewall (Oracle: Security List; Google Cloud: "Allow HTTP/HTTPS traffic") — see the guide.
 for rule in "tcp 80" "tcp 443" "udp 443"; do
     set -- $rule
     if ! sudo iptables -C INPUT -p "$1" --dport "$2" -j ACCEPT 2>/dev/null; then

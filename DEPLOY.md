@@ -1,6 +1,6 @@
 # সার্ভার চালু করার গাইড (HTTPS, প্রোডাকশন)
 
-> **ফ্রিতে চালাতে চান?** Oracle Cloud-এর ফ্রি সার্ভারে ধাপে ধাপে: [ORACLE_SETUP.md](ORACLE_SETUP.md)
+> **ফ্রিতে চালাতে চান?** Google Cloud: [GOOGLE_CLOUD_SETUP.md](GOOGLE_CLOUD_SETUP.md) • Oracle Cloud: [ORACLE_SETUP.md](ORACLE_SETUP.md)
 
 এই গাইড মেনে একটি Linux সার্ভারে Attendants চালু করলে:
 - `https://আপনার-ডোমেইন` দিয়ে সব ফোন সিঙ্ক করবে (HTTPS সার্টিফিকেট Caddy নিজে নেয় ও নবায়ন করে)

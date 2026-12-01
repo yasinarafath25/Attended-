@@ -77,7 +77,7 @@ icacls $env:USERPROFILE\.ssh\oracle.key /inheritance:r /grant:r "$($env:USERNAME
 তারপর দুটো ফাইল সার্ভারে পাঠান (`IP` জায়গায় আপনার Public IP):
 
 ```powershell
-scp -i $env:USERPROFILE\.ssh\oracle.key build\attendants-deploy.tar.gz deploy\oracle-setup.sh ubuntu@IP:~
+scp -i $env:USERPROFILE\.ssh\oracle.key build\attendants-deploy.tar.gz deploy\server-setup.sh ubuntu@IP:~
 ```
 
 প্রথমবার "Are you sure you want to continue connecting" জিজ্ঞেস করলে `yes` লিখুন।
@@ -93,7 +93,7 @@ ssh -i $env:USERPROFILE\.ssh\oracle.key ubuntu@IP
 এখন আপনি সার্ভারের ভিতরে (`ubuntu@attendants:~$` দেখাবে)। চালান:
 
 ```bash
-bash oracle-setup.sh
+bash server-setup.sh
 ```
 
 এটা Docker ইনস্টল করে, ফায়ারওয়াল খোলে, অ্যাপ খুলে রাখে। শেষে সেটিংস ফাইল খুলতে বলবে:
@@ -149,7 +149,7 @@ sudo docker compose logs server | grep -iE "face|company|attendants"
 **নতুন আপডেট সার্ভারে দেওয়া** (ডাটা থাকে, শুধু প্রোগ্রাম বদলায়): ধাপ ৫ আবার করুন, তারপর সার্ভারে:
 
 ```bash
-bash oracle-setup.sh && cd ~/attendants && sudo docker compose up -d --build
+bash server-setup.sh && cd ~/attendants && sudo docker compose up -d --build
 ```
 
 **ব্যাকআপ নিজের কম্পিউটারে আনা** (মাসে অন্তত একবার; এই কম্পিউটারের PowerShell-এ):
