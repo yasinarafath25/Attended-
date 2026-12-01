@@ -66,7 +66,7 @@ internal fun BranchEditor(
         val r = radius.trim().toDoubleOrNull()
         error = when {
             la == null || lo == null -> pick(lang, "অক্ষাংশ ও দ্রাঘিমাংশ লিখুন, অথবা \"আমার বর্তমান লোকেশন নিন\" চাপুন।", "Enter latitude and longitude (or tap 'Use my current location').", "Enter latitude and longitude (or tap 'Use my current location').")
-            r == null -> pick(lang, "সীমা মিটারে সংখ্যায় লিখুন।", "Radius must be a number of meters.", "Radius must be a number of meters.")
+            r == null -> pick(lang, "সীমা মিটারে সংখ্যায় লিখুন।", "Radius must be a number of meters.", "يجب أن يكون النطاق رقمًا بالأمتار.")
             else -> ManagementRules.validateBranch(name, la, lo, r)
         }
         if (error != null) return
@@ -94,7 +94,7 @@ internal fun BranchEditor(
 
         EditorCard(pick(lang, "লোকেশন ও হাজিরার সীমা", "Location & check-in area", "الموقع والنطاق")) {
             Text(
-                pick(lang, "অফিসের ভিতরে দাঁড়িয়ে বোতাম চাপুন, অথবা Google Maps থেকে লোকেশন কপি করে বসান।", "Stand inside the office and tap the button, or paste coordinates from Google Maps.", "Stand inside the office and tap the button, or paste coordinates from Google Maps."),
+                pick(lang, "অফিসের ভিতরে দাঁড়িয়ে বোতাম চাপুন, অথবা Google Maps থেকে লোকেশন কপি করে বসান।", "Stand inside the office and tap the button, or paste coordinates from Google Maps.", "قف داخل المكتب واضغط الزر، أو الصق الإحداثيات من خرائط Google."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -109,7 +109,7 @@ internal fun BranchEditor(
                             lng = ((fix.longitude * 1_000_000).roundToInt() / 1_000_000.0).toString()
                             gpsNote = pick(lang, "লোকেশন বসানো হয়েছে (নির্ভুলতা ±", "Location set (accuracy ±", "تم تحديد الموقع (±") + "${fix.accuracyMeters.roundToInt()} m)."
                         } else {
-                            gpsNote = pick(lang, "GPS পাওয়া যায়নি — হাতে লিখুন বা আবার চেষ্টা করুন।", "GPS not available — enter coordinates manually or try again.", "GPS not available — enter coordinates manually or try again.")
+                            gpsNote = pick(lang, "GPS পাওয়া যায়নি — হাতে লিখুন বা আবার চেষ্টা করুন।", "GPS not available — enter coordinates manually or try again.", "GPS غير متاح — أدخل الإحداثيات يدويًا أو حاول مجددًا.")
                         }
                         locating = false
                     }
@@ -127,7 +127,7 @@ internal fun BranchEditor(
             }
             Field(pick(lang, "কত মিটারের মধ্যে হাজিরা দেওয়া যাবে *", "Check-in radius (metres) *", "نطاق الحضور (م) *"), radius, num) { radius = it }
             Text(
-                "${ManagementRules.MIN_GEOFENCE_M.toInt()}–${ManagementRules.MAX_GEOFENCE_M.toInt()} m. " + pick(lang, "বেশিরভাগ অফিসে ১০০–২০০ মিটার ঠিক।", "100–200 m suits most offices.", "100–200 m suits most offices."),
+                "${ManagementRules.MIN_GEOFENCE_M.toInt()}–${ManagementRules.MAX_GEOFENCE_M.toInt()} m. " + pick(lang, "বেশিরভাগ অফিসে ১০০–২০০ মিটার ঠিক।", "100–200 m suits most offices.", "100–200 م مناسبة لمعظم المكاتب."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

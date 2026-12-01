@@ -130,6 +130,7 @@ fun App(
             uiState.faceCapture?.let { mode ->
                 FaceVerificationScreen(
                     isFieldVisit = mode == FaceCaptureMode.FIELD,
+                    isCheckOut = mode == FaceCaptureMode.CHECK_OUT,
                     onCaptured = viewModel::onFaceCaptured,
                     onFailed = viewModel::faceCaptureFailed,
                     onCancel = viewModel::cancelFaceCapture,

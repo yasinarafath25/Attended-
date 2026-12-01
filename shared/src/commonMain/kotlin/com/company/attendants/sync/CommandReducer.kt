@@ -271,6 +271,11 @@ object CommandReducer {
             val record = todayRecord(c.employeeId) ?: return fail("No active check-in found for today.")
             val inMin = record.checkInMinute ?: return fail("Invalid check-in time.")
             if (record.checkOutMinute != null) return fail("Already checked out today.")
+            val faceOk = (c.selfiePhotoId != null && c.livenessPassed) ||
+                c.verificationMethod == VerificationMethod.FACE_BIOMETRIC
+            if (snap.faceVerificationRequired && !faceOk) {
+                return fail("Face verification is required for check-out.")
+            }
             val now = c.minuteOfDay.coerceAtLeast(inMin + 1)
             val closed = record.breaks.map { if (it.endMinute == null) it.copy(endMinute = now) else it }
             val breakMinutes = closed.sumOf { it.durationMinutes(now) }
@@ -283,7 +288,9 @@ object CommandReducer {
                 earlyLeaveMinutes = eval.earlyLeaveMinutes,
                 workedMinutes = eval.workedMinutes,
                 overtimeMinutes = eval.overtimeMinutes,
-                synced = false
+                synced = false,
+                checkOutSelfiePhotoId = c.selfiePhotoId,
+                checkOutFaceMatchScore = c.faceMatchScore
             )
             return ok(
                 snap.copy(attendanceRecords = snap.attendanceRecords.map { if (it.id == record.id) updated else it }),

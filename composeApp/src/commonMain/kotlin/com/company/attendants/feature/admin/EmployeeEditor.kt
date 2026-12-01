@@ -105,11 +105,11 @@ internal fun EmployeeEditor(
         val allowances = listOf(housing, transport, food, other).map { it.ifBlank { "0" }.toDoubleOrNull() }
         val leaves = listOf(annual, sick, casual).map { it.toIntOrNull() }
         error = when {
-            date == null -> pick(lang, "যোগদানের তারিখ YYYY-MM-DD আকারে লিখুন (যেমন 2026-01-15)।", "Joining date must be YYYY-MM-DD.", "Joining date must be YYYY-MM-DD.")
-            basicVal == null -> pick(lang, "সঠিক মূল বেতন লিখুন।", "Enter a valid basic salary.", "Enter a valid basic salary.")
-            allowances.any { it == null } -> pick(lang, "ভাতাগুলো সংখ্যায় লিখুন।", "Allowances must be numbers.", "Allowances must be numbers.")
-            leaves.any { it == null } -> pick(lang, "ছুটির দিন পূর্ণ সংখ্যায় লিখুন।", "Leave balances must be whole numbers.", "Leave balances must be whole numbers.")
-            isNew && pin.isBlank() -> pick(lang, "নতুন কর্মীর জন্য লগইন PIN দিন।", "Set a sign-in PIN for the new employee.", "Set a sign-in PIN for the new employee.")
+            date == null -> pick(lang, "যোগদানের তারিখ YYYY-MM-DD আকারে লিখুন (যেমন 2026-01-15)।", "Joining date must be YYYY-MM-DD.", "يجب أن يكون تاريخ الالتحاق بصيغة YYYY-MM-DD.")
+            basicVal == null -> pick(lang, "সঠিক মূল বেতন লিখুন।", "Enter a valid basic salary.", "أدخل راتبًا أساسيًا صحيحًا.")
+            allowances.any { it == null } -> pick(lang, "ভাতাগুলো সংখ্যায় লিখুন।", "Allowances must be numbers.", "يجب أن تكون البدلات أرقامًا.")
+            leaves.any { it == null } -> pick(lang, "ছুটির দিন পূর্ণ সংখ্যায় লিখুন।", "Leave balances must be whole numbers.", "يجب أن تكون أرصدة الإجازات أرقامًا صحيحة.")
+            isNew && pin.isBlank() -> pick(lang, "নতুন কর্মীর জন্য লগইন PIN দিন।", "Set a sign-in PIN for the new employee.", "عيّن رقم PIN للموظف الجديد.")
             pin.isNotBlank() -> ManagementRules.validatePin(pin.trim())
             else -> null
         }
@@ -168,7 +168,7 @@ internal fun EmployeeEditor(
 
         EditorCard(pick(lang, "চাকরি", "Job", "الوظيفة")) {
             ChoiceChips(pick(lang, "ভূমিকা (কী করতে পারবেন)", "Role (what they can do)", "الدور"), roles, role, { com.company.attendants.core.i18n.roleLabel(it) }) { if (!editingSelf) role = it }
-            if (editingSelf) Text(pick(lang, "নিজের ভূমিকা নিজে বদলানো যায় না।", "You cannot change your own role.", "You cannot change your own role."), style = MaterialTheme.typography.labelSmall)
+            if (editingSelf) Text(pick(lang, "নিজের ভূমিকা নিজে বদলানো যায় না।", "You cannot change your own role.", "لا يمكنك تغيير دورك بنفسك."), style = MaterialTheme.typography.labelSmall)
             Field(pick(lang, "বিভাগ", "Department", "القسم"), department) { department = it }
             Field(pick(lang, "পদবি", "Designation", "المسمى"), designation) { designation = it }
             ChoiceChips(pick(lang, "কোন অফিসে", "Office / branch", "الفرع"), snapshot.branches.map { it.id }, branchId, { id -> snapshot.branches.first { it.id == id }.name }) { branchId = it }
@@ -177,7 +177,7 @@ internal fun EmployeeEditor(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = fieldStaff, onCheckedChange = { fieldStaff = it })
                 Spacer(Modifier.size(8.dp))
-                Text(pick(lang, "ফিল্ড কর্মী (অফিসের বাইরে থেকেও হাজিরা দিতে পারবেন)", "Field staff (may check in outside the office area)", "Field staff (may check in outside the office area)"), style = MaterialTheme.typography.bodySmall)
+                Text(pick(lang, "ফিল্ড কর্মী (অফিসের বাইরে থেকেও হাজিরা দিতে পারবেন)", "Field staff (may check in outside the office area)", "موظف ميداني (يمكنه الحضور خارج نطاق المكتب)"), style = MaterialTheme.typography.bodySmall)
             }
         }
 
@@ -206,7 +206,7 @@ internal fun EmployeeEditor(
             OutlinedTextField(
                 value = pin,
                 onValueChange = { v -> pin = v.filter { it.isDigit() }.take(ManagementRules.MAX_PIN) },
-                label = { Text(if (isNew) "${ManagementRules.MIN_PIN}-${ManagementRules.MAX_PIN} digit PIN" else pick(lang, "আগের PIN রাখতে খালি রাখুন", "Leave blank to keep current PIN", "Leave blank to keep current PIN")) },
+                label = { Text(if (isNew) "${ManagementRules.MIN_PIN}-${ManagementRules.MAX_PIN} digit PIN" else pick(lang, "আগের PIN রাখতে খালি রাখুন", "Leave blank to keep current PIN", "اتركه فارغًا للإبقاء على رقم PIN الحالي")) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = digits,
@@ -259,7 +259,7 @@ internal fun EmployeeEditor(
 
             EditorCard(pick(lang, "অ্যাকাউন্ট", "Account", "الحساب")) {
                 Text(
-                    if (existing!!.boundDeviceId == null) pick(lang, "এখনো কোনো ফোনে লগইন করেননি", "Not signed in on any phone yet", "Not signed in on any phone yet") else pick(lang, "একটি ফোনে লক আছে", "Locked to a phone", "Locked to a phone"),
+                    if (existing!!.boundDeviceId == null) pick(lang, "এখনো কোনো ফোনে লগইন করেননি", "Not signed in on any phone yet", "لم يسجّل الدخول من أي هاتف بعد") else pick(lang, "একটি ফোনে লক আছে", "Locked to a phone", "مرتبط بهاتف"),
                     style = MaterialTheme.typography.bodySmall
                 )
                 OutlinedButton(onClick = { viewModel.resetEmployeeDevice(existing.id) }, enabled = existing.boundDeviceId != null) {
@@ -289,7 +289,7 @@ internal fun EmployeeEditor(
         AlertDialog(
             onDismissRequest = { confirmDeactivate = false },
             title = { Text("${existing.fullName} — " + pick(lang, "নিষ্ক্রিয় করবেন?", "deactivate?", "تعطيل؟")) },
-            text = { Text(pick(lang, "তিনি আর লগইন করতে পারবেন না। হাজিরা ও বেতনের ইতিহাস থেকে যাবে, পরে আবার চালু করা যাবে।", "They will no longer be able to sign in. Attendance and payroll history is kept, and you can reactivate later.", "They will no longer be able to sign in. Attendance and payroll history is kept, and you can reactivate later.")) },
+            text = { Text(pick(lang, "তিনি আর লগইন করতে পারবেন না। হাজিরা ও বেতনের ইতিহাস থেকে যাবে, পরে আবার চালু করা যাবে।", "They will no longer be able to sign in. Attendance and payroll history is kept, and you can reactivate later.", "لن يتمكن من تسجيل الدخول. يبقى سجل الحضور والرواتب، ويمكنك إعادة تفعيله لاحقًا.")) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDeactivate = false

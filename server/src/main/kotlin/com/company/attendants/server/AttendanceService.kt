@@ -198,7 +198,12 @@ class AttendanceService(
                 ?.let { Prepared(owned, it) } ?: Prepared(owned.copy(command = c.copy(pin = PinHasher.hash(c.pin))))
             is AttendanceCommand.SetEmployeePin -> ManagementRules.validatePin(c.pin)
                 ?.let { Prepared(owned, it) } ?: Prepared(owned.copy(command = c.copy(pin = PinHasher.hash(c.pin))))
-            is AttendanceCommand.CheckIn -> prepareCheckIn(owned, c)
+            is AttendanceCommand.CheckIn -> prepareFace(owned, c.employeeId, c.selfiePhotoId, "Check-in") { score ->
+                c.copy(faceMatchScore = score)
+            }
+            is AttendanceCommand.CheckOut -> prepareFace(owned, c.employeeId, c.selfiePhotoId, "Check-out") { score ->
+                c.copy(faceMatchScore = score)
+            }
             is AttendanceCommand.EnrollFace -> {
                 if (!faceMatcher.enabled) return Prepared(owned)
                 val bytes = photos.get(c.photoId) ?: return Prepared(owned, MSG_PHOTO_NOT_UPLOADED)
@@ -210,27 +215,33 @@ class AttendanceService(
     }
 
     /**
-     * Anti-proxy rule: the live selfie must match the photo HR registered for the employee.
-     * No match = no attendance (and a security alert in the audit log).
+     * Anti-proxy rule for check-in AND check-out: the live selfie must match the photo HR registered
+     * for the employee. No match = refused (and a security alert in the audit log).
      */
-    private fun prepareCheckIn(owned: CommandEnvelope, c: AttendanceCommand.CheckIn): Prepared {
+    private fun prepareFace(
+        owned: CommandEnvelope,
+        employeeId: String,
+        selfiePhotoId: String?,
+        what: String,
+        withScore: (Double?) -> AttendanceCommand
+    ): Prepared {
         // Only the server may set the match score.
-        val clean = owned.copy(command = c.copy(faceMatchScore = null))
+        val clean = owned.copy(command = withScore(null))
         val snap = state.snapshot
         if (!faceMatcher.enabled || !snap.faceVerificationRequired) return Prepared(clean)
-        val emp = snap.employees.firstOrNull { it.id == c.employeeId } ?: return Prepared(clean)
-        val selfieId = c.selfiePhotoId ?: return Prepared(clean, MSG_SELFIE_REQUIRED)
+        val emp = snap.employees.firstOrNull { it.id == employeeId } ?: return Prepared(clean)
+        val selfieId = selfiePhotoId ?: return Prepared(clean, MSG_SELFIE_REQUIRED)
         val refId = emp.facePhotoId ?: return Prepared(clean, FaceMatcher.MSG_NO_REFERENCE)
         val reference = photos.get(refId) ?: return Prepared(clean, FaceMatcher.MSG_NO_REFERENCE)
         val live = photos.get(selfieId) ?: return Prepared(clean, MSG_PHOTO_NOT_UPLOADED)
         val result = faceMatcher.match(refId, reference, live)
         return when (result.outcome) {
-            FaceOutcome.MATCH -> Prepared(owned.copy(command = c.copy(faceMatchScore = result.score)))
+            FaceOutcome.MATCH -> Prepared(owned.copy(command = withScore(result.score)))
             FaceOutcome.MISMATCH -> Prepared(
                 clean, result.message,
                 AttendanceCommand.RecordAudit(
                     "FACE_MISMATCH", "${emp.fullName} (${emp.employeeCode})",
-                    "Check-in blocked: live photo does not match the HR photo (score ${result.score}). Photo: $selfieId"
+                    "$what blocked: live photo does not match the HR photo (score ${result.score}). Photo: $selfieId"
                 )
             )
             else -> Prepared(clean, result.message)
@@ -308,7 +319,7 @@ class AttendanceService(
     companion object {
         const val MAX_REMEMBERED_COMMANDS = 20_000
         const val MAX_COMMANDS_PER_SYNC = 200
-        const val MSG_SELFIE_REQUIRED = "A live face photo is required for check-in."
+        const val MSG_SELFIE_REQUIRED = "A live face photo is required for attendance."
         const val MSG_PHOTO_NOT_UPLOADED = "The photo did not reach the server. Please try again."
     }
 }

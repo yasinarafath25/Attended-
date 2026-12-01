@@ -75,11 +75,11 @@ internal fun ShiftEditor(
         val r1 = otRate.toDoubleOrNull()
         val r2 = holidayRate.toDoubleOrNull()
         error = when {
-            s == null || e == null -> pick(lang, "সময় ২৪-ঘণ্টা HH:MM আকারে লিখুন, যেমন 08:00 বা 17:30।", "Times must be HH:MM (24-hour), e.g. 08:00.", "Times must be HH:MM (24-hour), e.g. 08:00.")
-            type == ShiftType.SPLIT && (s2 == null || e2 == null) -> pick(lang, "দ্বিতীয় ভাগের সময় HH:MM আকারে লিখুন।", "Second period times must be HH:MM.", "Second period times must be HH:MM.")
-            g == null || ot == null -> pick(lang, "ছাড়ের সময় ও ওভারটাইম মিনিটে (পূর্ণ সংখ্যায়) লিখুন।", "Grace and overtime threshold must be whole minutes.", "Grace and overtime threshold must be whole minutes.")
-            h == null -> pick(lang, "দিনে কত ঘণ্টা কাজ — সংখ্যায় লিখুন, যেমন 8।", "Required hours must be a number, e.g. 8 or 7.5.", "Required hours must be a number, e.g. 8 or 7.5.")
-            r1 == null || r2 == null -> pick(lang, "ওভারটাইম হার সংখ্যায় লিখুন, যেমন 1.5।", "Overtime rates must be numbers, e.g. 1.5.", "Overtime rates must be numbers, e.g. 1.5.")
+            s == null || e == null -> pick(lang, "সময় ২৪-ঘণ্টা HH:MM আকারে লিখুন, যেমন 08:00 বা 17:30।", "Times must be HH:MM (24-hour), e.g. 08:00.", "يجب أن تكون الأوقات بصيغة HH:MM (24 ساعة)، مثل 08:00.")
+            type == ShiftType.SPLIT && (s2 == null || e2 == null) -> pick(lang, "দ্বিতীয় ভাগের সময় HH:MM আকারে লিখুন।", "Second period times must be HH:MM.", "يجب أن تكون أوقات الفترة الثانية بصيغة HH:MM.")
+            g == null || ot == null -> pick(lang, "ছাড়ের সময় ও ওভারটাইম মিনিটে (পূর্ণ সংখ্যায়) লিখুন।", "Grace and overtime threshold must be whole minutes.", "يجب أن تكون مهلة التأخير وحد العمل الإضافي دقائق صحيحة.")
+            h == null -> pick(lang, "দিনে কত ঘণ্টা কাজ — সংখ্যায় লিখুন, যেমন 8।", "Required hours must be a number, e.g. 8 or 7.5.", "يجب أن تكون الساعات المطلوبة رقمًا، مثل 8 أو 7.5.")
+            r1 == null || r2 == null -> pick(lang, "ওভারটাইম হার সংখ্যায় লিখুন, যেমন 1.5।", "Overtime rates must be numbers, e.g. 1.5.", "يجب أن تكون معدلات العمل الإضافي أرقامًا، مثل 1.5.")
             else -> null
         }
         if (error != null) return
@@ -120,9 +120,9 @@ internal fun ShiftEditor(
             Text(
                 when (type) {
                     ShiftType.FIXED -> pick(lang, "শুরুর সময় + ছাড়ের পরে এলে \"দেরি\" ধরা হবে।", "Late after start time + grace.", "Late after start time + grace.")
-                    ShiftType.FLEXIBLE -> pick(lang, "দেরি ধরা হয় না; শুধু মোট ঘণ্টা দেখা হয়।", "No late marking; only total hours count.", "No late marking; only total hours count.")
-                    ShiftType.SPLIT -> pick(lang, "একদিনে দুই ভাগে কাজ (যেমন সকাল ও সন্ধ্যা)।", "Two periods in one day (e.g. morning + evening).", "Two periods in one day (e.g. morning + evening).")
-                    ShiftType.NIGHT -> pick(lang, "শেষ সময় মধ্যরাতের পরে হতে পারে।", "End time may be after midnight.", "End time may be after midnight.")
+                    ShiftType.FLEXIBLE -> pick(lang, "দেরি ধরা হয় না; শুধু মোট ঘণ্টা দেখা হয়।", "No late marking; only total hours count.", "بدون احتساب تأخير؛ تُحسب الساعات الإجمالية فقط.")
+                    ShiftType.SPLIT -> pick(lang, "একদিনে দুই ভাগে কাজ (যেমন সকাল ও সন্ধ্যা)।", "Two periods in one day (e.g. morning + evening).", "فترتان في يوم واحد (مثل صباحية + مسائية).")
+                    ShiftType.NIGHT -> pick(lang, "শেষ সময় মধ্যরাতের পরে হতে পারে।", "End time may be after midnight.", "قد يكون وقت الانتهاء بعد منتصف الليل.")
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

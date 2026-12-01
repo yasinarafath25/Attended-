@@ -74,6 +74,8 @@ enum class TeamLaunch {
 enum class FaceCaptureMode {
     OFFICE,
     FIELD,
+    /** Leaving: same face check as check-in. */
+    CHECK_OUT,
     /** HR takes an employee's reference face photo. */
     ENROLL
 }
@@ -403,6 +405,11 @@ class AttendanceAppViewModel(
                 }
             }
             val photoId = repository.saveSelfie(jpeg)
+            if (mode == FaceCaptureMode.CHECK_OUT) {
+                report(repository.checkOut(emp.id, selfiePhotoId = photoId, livenessPassed = true))
+                _uiState.update { it.copy(checkInBusy = false) }
+                return@launch
+            }
             report(
                 repository.checkIn(
                     employeeId = emp.id,
@@ -514,9 +521,32 @@ class AttendanceAppViewModel(
         report(repository.toggleBreak(emp.id))
     }
 
+    /** Leaving: the same face check as check-in (camera + blink + match with the HR photo). */
     fun checkOut() {
+        if (_uiState.value.checkInBusy) return
         val emp = currentEmployee() ?: return
-        report(repository.checkOut(emp.id))
+        val snap = data.value
+        if (!snap.faceVerificationRequired) {
+            report(repository.checkOut(emp.id))
+            return
+        }
+        if (snap.serverFaceMatching && emp.facePhotoId == null) {
+            showBanner(MSG_NO_FACE_PHOTO, isError = true)
+            return
+        }
+        if (repository.supportsFaceCapture) {
+            _uiState.update { it.copy(faceCapture = FaceCaptureMode.CHECK_OUT) }
+            return
+        }
+        // No in-app camera (iPhone): device Face ID.
+        viewModelScope.launch {
+            val auth = repository.performBiometricAuth("Mawjood Attendance Verification", "Verify identity to check out")
+            if (!auth.success) {
+                showBanner("Biometric verification failed: ${auth.message}", isError = true)
+                return@launch
+            }
+            report(repository.checkOut(emp.id, verificationMethod = auth.method))
+        }
     }
 
     fun submitRequest(

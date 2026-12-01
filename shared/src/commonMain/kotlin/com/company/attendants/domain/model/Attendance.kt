@@ -64,7 +64,10 @@ data class AttendanceRecord(
     /** HR's look at the selfie vs. the employee's reference photo (APPROVED automatically when the server matched it). */
     val faceReview: FaceReview = FaceReview.NOT_REVIEWED,
     /** Server face-match similarity (0..1) of the selfie vs. the HR photo; null = not matched by the server. */
-    val faceMatchScore: Double? = null
+    val faceMatchScore: Double? = null,
+    /** Live selfie taken at check-out, and its server match score. */
+    val checkOutSelfiePhotoId: String? = null,
+    val checkOutFaceMatchScore: Double? = null
 )
 
 @Serializable

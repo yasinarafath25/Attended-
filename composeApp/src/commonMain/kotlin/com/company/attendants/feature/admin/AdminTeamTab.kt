@@ -153,7 +153,7 @@ internal fun AdminTeamTab(
         if (!canManage) {
             item {
                 Text(
-                    pick(lang, "শুধু দেখতে পারবেন — কর্মী ও শিফট যোগ/এডিট করতে পারেন মালিক বা এইচআর।", "View only — Owner or HR can add and edit employees and shifts.", "View only — Owner or HR can add and edit employees and shifts."),
+                    pick(lang, "শুধু দেখতে পারবেন — কর্মী ও শিফট যোগ/এডিট করতে পারেন মালিক বা এইচআর।", "View only — Owner or HR can add and edit employees and shifts.", "للعرض فقط — المالك أو الموارد البشرية فقط يضيفون ويعدّلون الموظفين والورديات."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

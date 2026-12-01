@@ -149,6 +149,22 @@ class ServerFaceTest {
         assertEquals(FaceReview.APPROVED, rec.faceReview)
         assertNotEquals(0.999, rec.faceMatchScore)
         assertTrue((rec.faceMatchScore ?: 0.0) >= OpenCvFaceMatcher.DEFAULT_THRESHOLD)
+
+        // Leaving needs the same face check: someone else cannot check the employee out.
+        val checkOut = AttendanceCommand.CheckOut(me.id, 17 * 60, selfiePhotoId = "PH-out0proxy", livenessPassed = true)
+        client.upload(emp.token, "PH-out0proxy", liveShot("messi5.jpg"))
+        assertFalse(client.sync(emp.token, me.id, "o-proxy", checkOut).results.single().ok)
+        // Without a photo at all -> refused.
+        assertFalse(client.sync(emp.token, me.id, "o-none", checkOut.copy(selfiePhotoId = null, livenessPassed = false)).results.single().ok)
+        // The right person -> checked out, score from the server.
+        client.upload(emp.token, "PH-out0good", liveShot("lena.jpg"))
+        val out = client.sync(emp.token, me.id, "o-good", checkOut.copy(selfiePhotoId = "PH-out0good", faceMatchScore = 0.999))
+        assertTrue(out.results.single().ok, out.results.single().message)
+        val closed = out.snapshot.attendanceRecords.first { it.selfiePhotoId == "PH-live0001" }
+        assertEquals("PH-out0good", closed.checkOutSelfiePhotoId)
+        assertTrue(closed.checkOutMinute != null)
+        assertNotEquals(0.999, closed.checkOutFaceMatchScore)
+        assertTrue((closed.checkOutFaceMatchScore ?: 0.0) >= OpenCvFaceMatcher.DEFAULT_THRESHOLD)
     }
 
     @Test

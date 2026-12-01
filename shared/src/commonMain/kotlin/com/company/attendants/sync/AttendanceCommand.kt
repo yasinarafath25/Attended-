@@ -51,7 +51,17 @@ sealed interface AttendanceCommand {
 
     @Serializable
     @SerialName("check_out")
-    data class CheckOut(val employeeId: String, val minuteOfDay: Int) : AttendanceCommand
+    data class CheckOut(
+        val employeeId: String,
+        val minuteOfDay: Int,
+        /** Live selfie taken when leaving (same face check as check-in). */
+        val selfiePhotoId: String? = null,
+        val livenessPassed: Boolean = false,
+        /** FACE_BIOMETRIC = device Face ID (iPhone) instead of the camera check. */
+        val verificationMethod: VerificationMethod? = null,
+        /** Filled in ONLY by the server after matching the selfie with the HR photo. */
+        val faceMatchScore: Double? = null
+    ) : AttendanceCommand
 
     @Serializable
     @SerialName("submit_request")

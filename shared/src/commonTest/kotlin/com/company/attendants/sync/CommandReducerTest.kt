@@ -37,8 +37,12 @@ class CommandReducerTest {
         assertEquals(AttendanceStatus.LATE, rec.status) // 08:40 > 08:00 + 15 grace
         assertEquals(25, rec.lateMinutes)
 
-        val b = CommandReducer.apply(a.snapshot, env("c2", "EMP-01", AttendanceCommand.CheckOut("EMP-01", 17 * 60)))
+        // Leaving also needs the face check.
+        assertFalse(CommandReducer.apply(a.snapshot, env("c2x", "EMP-01", AttendanceCommand.CheckOut("EMP-01", 17 * 60))).ok)
+        val b = CommandReducer.apply(a.snapshot, env("c2", "EMP-01",
+            AttendanceCommand.CheckOut("EMP-01", 17 * 60, selfiePhotoId = "PH-out", livenessPassed = true, faceMatchScore = 0.8)))
         assertTrue(b.ok, b.message)
+        assertEquals("PH-out", b.snapshot.attendanceRecords.first { it.id == "ATT-c1" }.checkOutSelfiePhotoId)
         assertEquals(500, b.snapshot.attendanceRecords.first { it.id == "ATT-c1" }.workedMinutes)
     }
 

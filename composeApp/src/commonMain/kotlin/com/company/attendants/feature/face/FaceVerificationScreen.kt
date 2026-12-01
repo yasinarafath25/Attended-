@@ -45,6 +45,7 @@ import com.company.attendants.core.i18n.tr
 @Composable
 fun FaceVerificationScreen(
     isFieldVisit: Boolean,
+    isCheckOut: Boolean = false,
     onCaptured: (ByteArray) -> Unit,
     onFailed: (String) -> Unit,
     onCancel: () -> Unit,
@@ -80,6 +81,7 @@ fun FaceVerificationScreen(
                 Text(
                     when {
                         enrollName != null -> tr("মুখের ছবি: ", "Face photo: ", "صورة الوجه: ") + enrollName
+                        isCheckOut -> tr("ছুটি (চলে যাওয়া) — মুখ যাচাই", "Check-out — face check", "الانصراف — التحقق من الوجه")
                         isFieldVisit -> tr("ফিল্ড হাজিরা — মুখ যাচাই", "Field check-in — face check", "حضور ميداني — التحقق من الوجه")
                         else -> tr("হাজিরা — মুখ যাচাই", "Check-in — face check", "الحضور — التحقق من الوجه")
                     },

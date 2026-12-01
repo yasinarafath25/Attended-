@@ -115,16 +115,18 @@ docker compose logs -f server         # "Created company ..." দেখলে Ct
 
 ## ৭. রিলিজ APK (কর্মীদের ফোনে দেওয়ার জন্য)
 
-একবারই সাইনিং কী বানান (এই ফাইল ও পাসওয়ার্ড হারালে ভবিষ্যতে আপডেট দেওয়া যাবে না — নিরাপদে ব্যাকআপ রাখুন):
+প্রজেক্ট ফোল্ডারে PowerShell খুলে একটাই কমান্ড:
 
 ```powershell
-& "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -v -keystore release-key.jks -alias attendants -keyalg RSA -keysize 2048 -validity 10000
-copy keystore.properties.example keystore.properties   # তারপর পাসওয়ার্ড বসান
-.\gradlew.bat :composeApp:assembleRelease
+powershell -ExecutionPolicy Bypass -File deploy\make-release.ps1
 ```
 
-APK: `composeApp\build\outputs\apk\release\composeApp-release.apk`
-(`keystore.properties` ও `release-key.jks` git-এ যায় না।)
+- **প্রথমবার** একটা পাসওয়ার্ড ও কোম্পানির নাম চাইবে, তারপর সাইনিং কী (`release-key.jks`) বানাবে।
+  ⚠️ `release-key.jks` ফাইল আর পাসওয়ার্ড **ব্যাকআপ রাখুন** (Google Drive + কাগজে লিখে)। হারালে কর্মীদের ফোনে
+  আর কখনো আপডেট দেওয়া যাবে না — সবাইকে অ্যাপ মুছে নতুন করে ইনস্টল করতে হবে।
+- শেষে তৈরি হবে **`build\Attendants.apk`** — এই ফাইলটাই কর্মীদের দিন (WhatsApp / Google Drive লিংক)।
+- পরের বার থেকে একই কমান্ড চালালে শুধু নতুন APK বানায় (একই কী দিয়ে, তাই আপডেট হিসেবে ইনস্টল হয়)।
+- `keystore.properties` ও `release-key.jks` GitHub-এ যায় না।
 
 রিলিজ APK প্লেইন `http://` দিয়ে কোনো সার্ভারে যুক্ত হয় না — শুধু HTTPS।
 

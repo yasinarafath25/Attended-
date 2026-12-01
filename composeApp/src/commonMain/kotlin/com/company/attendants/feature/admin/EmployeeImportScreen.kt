@@ -82,7 +82,7 @@ internal fun EmployeeImportScreen(
             EditorCard(pick(lang, "১. টেমপ্লেট নিন", "1. Get the template", "1. القالب")) {
                 Text(
                     pick(lang, "Excel বা Google Sheets-এ পূরণ করে \"CSV UTF-8\" হিসেবে সেভ করুন। অবশ্যই লাগবে: ", "Fill it in Excel or Google Sheets, then save as \"CSV UTF-8\". Required columns: ", "Fill it in Excel or Google Sheets, then save as \"CSV UTF-8\". Required columns: ") +
-                        EmployeeCsv.REQUIRED.joinToString() + pick(lang, "। branch ও shift-এ কর্মী ট্যাবের নাম হুবহু লিখুন।", ". Branch and shift must match names in the People tab.", ". Branch and shift must match names in the People tab."),
+                        EmployeeCsv.REQUIRED.joinToString() + pick(lang, "। branch ও shift-এ কর্মী ট্যাবের নাম হুবহু লিখুন।", ". Branch and shift must match names in the People tab.", ". يجب أن يطابق الفرع والوردية الأسماء في تبويب الموظفين."),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -113,7 +113,7 @@ internal fun EmployeeImportScreen(
                     onClick = {
                         note = null
                         viewModel.pickCsvFile { content ->
-                            if (content == null) note = pick(lang, "ফাইল পড়া যায়নি। নিচে CSV লেখাটি পেস্টও করতে পারেন।", "No file read. You can also paste the CSV text below.", "No file read. You can also paste the CSV text below.")
+                            if (content == null) note = pick(lang, "ফাইল পড়া যায়নি। নিচে CSV লেখাটি পেস্টও করতে পারেন।", "No file read. You can also paste the CSV text below.", "لم تتم قراءة ملف. يمكنك أيضًا لصق نص CSV أدناه.")
                             else check(content)
                         }
                     },

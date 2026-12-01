@@ -497,8 +497,17 @@ class AttendanceRepository(
     fun toggleBreak(employeeId: String, actorId: String = employeeId): Pair<Boolean, String> =
         dispatch(actorId, AttendanceCommand.ToggleBreak(employeeId, currentMinuteOfDay()))
 
-    fun checkOut(employeeId: String, actorId: String = employeeId): Pair<Boolean, String> =
-        dispatch(actorId, AttendanceCommand.CheckOut(employeeId, currentMinuteOfDay()))
+    fun checkOut(
+        employeeId: String,
+        actorId: String = employeeId,
+        selfiePhotoId: String? = null,
+        livenessPassed: Boolean = false,
+        verificationMethod: VerificationMethod? = null
+    ): Pair<Boolean, String> =
+        dispatch(
+            actorId,
+            AttendanceCommand.CheckOut(employeeId, currentMinuteOfDay(), selfiePhotoId, livenessPassed, verificationMethod)
+        )
 
     // ---------------------------------------------------------------- requests & admin actions
 
