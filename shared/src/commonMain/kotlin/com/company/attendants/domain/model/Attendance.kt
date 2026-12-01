@@ -28,7 +28,12 @@ enum class AttendanceStatus {
 @Serializable
 data class BreakLog(
     val startMinute: Int,
-    val endMinute: Int? = null
+    val endMinute: Int? = null,
+    /** Face photos (and server match scores) when leaving for and returning from the break. */
+    val startSelfiePhotoId: String? = null,
+    val endSelfiePhotoId: String? = null,
+    val startFaceMatchScore: Double? = null,
+    val endFaceMatchScore: Double? = null
 ) {
     fun durationMinutes(fallbackCurrentMinute: Int): Int {
         val end = endMinute ?: fallbackCurrentMinute

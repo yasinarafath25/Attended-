@@ -37,6 +37,19 @@ class CommandReducerTest {
         assertEquals(AttendanceStatus.LATE, rec.status) // 08:40 > 08:00 + 15 grace
         assertEquals(25, rec.lateMinutes)
 
+        // Breaks (meal, prayer): face check when going and when coming back.
+        assertFalse(CommandReducer.apply(a.snapshot, env("b0", "EMP-01", AttendanceCommand.ToggleBreak("EMP-01", 13 * 60))).ok)
+        val goOut = CommandReducer.apply(a.snapshot, env("b1", "EMP-01",
+            AttendanceCommand.ToggleBreak("EMP-01", 13 * 60, selfiePhotoId = "PH-b1", livenessPassed = true)))
+        assertTrue(goOut.ok, goOut.message)
+        val back = CommandReducer.apply(goOut.snapshot, env("b2", "EMP-01",
+            AttendanceCommand.ToggleBreak("EMP-01", 13 * 60 + 30, selfiePhotoId = "PH-b2", livenessPassed = true)))
+        assertTrue(back.ok, back.message)
+        val brk = back.snapshot.attendanceRecords.first { it.id == "ATT-c1" }.breaks.single()
+        assertEquals("PH-b1", brk.startSelfiePhotoId)
+        assertEquals("PH-b2", brk.endSelfiePhotoId)
+        assertEquals(30, brk.durationMinutes(0))
+
         // Leaving also needs the face check.
         assertFalse(CommandReducer.apply(a.snapshot, env("c2x", "EMP-01", AttendanceCommand.CheckOut("EMP-01", 17 * 60))).ok)
         val b = CommandReducer.apply(a.snapshot, env("c2", "EMP-01",

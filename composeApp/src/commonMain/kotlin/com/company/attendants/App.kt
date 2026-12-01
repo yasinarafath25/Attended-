@@ -131,6 +131,11 @@ fun App(
                 FaceVerificationScreen(
                     isFieldVisit = mode == FaceCaptureMode.FIELD,
                     isCheckOut = mode == FaceCaptureMode.CHECK_OUT,
+                    breakStart = when (mode) {
+                        FaceCaptureMode.BREAK_START -> true
+                        FaceCaptureMode.BREAK_END -> false
+                        else -> null
+                    },
                     onCaptured = viewModel::onFaceCaptured,
                     onFailed = viewModel::faceCaptureFailed,
                     onCancel = viewModel::cancelFaceCapture,

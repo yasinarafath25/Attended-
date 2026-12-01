@@ -494,8 +494,17 @@ class AttendanceRepository(
         return ok to (if (queued && _state.value.offlineModeSimulated) "$msg (Saved offline)" else msg)
     }
 
-    fun toggleBreak(employeeId: String, actorId: String = employeeId): Pair<Boolean, String> =
-        dispatch(actorId, AttendanceCommand.ToggleBreak(employeeId, currentMinuteOfDay()))
+    fun toggleBreak(
+        employeeId: String,
+        actorId: String = employeeId,
+        selfiePhotoId: String? = null,
+        livenessPassed: Boolean = false,
+        verificationMethod: VerificationMethod? = null
+    ): Pair<Boolean, String> =
+        dispatch(
+            actorId,
+            AttendanceCommand.ToggleBreak(employeeId, currentMinuteOfDay(), selfiePhotoId, livenessPassed, verificationMethod)
+        )
 
     fun checkOut(
         employeeId: String,

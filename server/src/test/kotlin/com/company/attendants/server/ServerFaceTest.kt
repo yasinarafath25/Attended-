@@ -150,6 +150,23 @@ class ServerFaceTest {
         assertNotEquals(0.999, rec.faceMatchScore)
         assertTrue((rec.faceMatchScore ?: 0.0) >= OpenCvFaceMatcher.DEFAULT_THRESHOLD)
 
+        // Break (meal / prayer): face check when going AND when coming back.
+        val brk = AttendanceCommand.ToggleBreak(me.id, 13 * 60, selfiePhotoId = "PH-brk0proxy", livenessPassed = true)
+        client.upload(emp.token, "PH-brk0proxy", liveShot("messi5.jpg"))
+        assertFalse(client.sync(emp.token, me.id, "b-proxy", brk).results.single().ok)
+        client.upload(emp.token, "PH-brk0go", liveShot("lena.jpg"))
+        assertTrue(client.sync(emp.token, me.id, "b-go", brk.copy(selfiePhotoId = "PH-brk0go")).results.single().ok)
+        client.upload(emp.token, "PH-brk1proxy", liveShot("messi5.jpg"))
+        assertFalse(client.sync(emp.token, me.id, "b-back-proxy",
+            brk.copy(minuteOfDay = 13 * 60 + 40, selfiePhotoId = "PH-brk1proxy")).results.single().ok)
+        client.upload(emp.token, "PH-brk0back", liveShot("lena.jpg"))
+        val back = client.sync(emp.token, me.id, "b-back", brk.copy(minuteOfDay = 13 * 60 + 40, selfiePhotoId = "PH-brk0back"))
+        assertTrue(back.results.single().ok, back.results.single().message)
+        val breakLog = back.snapshot.attendanceRecords.first { it.selfiePhotoId == "PH-live0001" }.breaks.single()
+        assertEquals("PH-brk0go", breakLog.startSelfiePhotoId)
+        assertEquals("PH-brk0back", breakLog.endSelfiePhotoId)
+        assertTrue((breakLog.endFaceMatchScore ?: 0.0) >= OpenCvFaceMatcher.DEFAULT_THRESHOLD)
+
         // Leaving needs the same face check: someone else cannot check the employee out.
         val checkOut = AttendanceCommand.CheckOut(me.id, 17 * 60, selfiePhotoId = "PH-out0proxy", livenessPassed = true)
         client.upload(emp.token, "PH-out0proxy", liveShot("messi5.jpg"))

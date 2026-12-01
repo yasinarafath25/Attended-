@@ -76,6 +76,9 @@ enum class FaceCaptureMode {
     FIELD,
     /** Leaving: same face check as check-in. */
     CHECK_OUT,
+    /** Going on a break (meal, prayer...) / coming back: face check both ways. */
+    BREAK_START,
+    BREAK_END,
     /** HR takes an employee's reference face photo. */
     ENROLL
 }
@@ -405,8 +408,11 @@ class AttendanceAppViewModel(
                 }
             }
             val photoId = repository.saveSelfie(jpeg)
-            if (mode == FaceCaptureMode.CHECK_OUT) {
-                report(repository.checkOut(emp.id, selfiePhotoId = photoId, livenessPassed = true))
+            if (mode == FaceCaptureMode.CHECK_OUT || mode == FaceCaptureMode.BREAK_START || mode == FaceCaptureMode.BREAK_END) {
+                report(
+                    if (mode == FaceCaptureMode.CHECK_OUT) repository.checkOut(emp.id, selfiePhotoId = photoId, livenessPassed = true)
+                    else repository.toggleBreak(emp.id, selfiePhotoId = photoId, livenessPassed = true)
+                )
                 _uiState.update { it.copy(checkInBusy = false) }
                 return@launch
             }
@@ -516,18 +522,39 @@ class AttendanceAppViewModel(
         }
     }
 
+    /** Leaving: the same face check as check-in (camera + blink + match with the HR photo). */
+    fun checkOut() = faceGate(
+        mode = FaceCaptureMode.CHECK_OUT,
+        subtitle = "Verify identity to check out",
+        noFaceRule = { repository.checkOut(it) },
+        deviceBiometric = { id, method -> repository.checkOut(id, verificationMethod = method) }
+    )
+
+    /** Starting or ending a break (meal, prayer...): face check both ways. */
     fun toggleBreak() {
         val emp = currentEmployee() ?: return
-        report(repository.toggleBreak(emp.id))
+        val today = data.value.attendanceRecords.firstOrNull { it.employeeId == emp.id && it.date == data.value.today }
+        val onBreak = today?.breaks?.lastOrNull()?.let { it.endMinute == null } == true
+        faceGate(
+            mode = if (onBreak) FaceCaptureMode.BREAK_END else FaceCaptureMode.BREAK_START,
+            subtitle = if (onBreak) "Verify identity to end the break" else "Verify identity to start a break",
+            noFaceRule = { repository.toggleBreak(it) },
+            deviceBiometric = { id, method -> repository.toggleBreak(id, verificationMethod = method) }
+        )
     }
 
-    /** Leaving: the same face check as check-in (camera + blink + match with the HR photo). */
-    fun checkOut() {
+    /** Opens the face camera for [mode] (or device Face ID / no check, depending on company rules and phone). */
+    private fun faceGate(
+        mode: FaceCaptureMode,
+        subtitle: String,
+        noFaceRule: (String) -> Pair<Boolean, String>,
+        deviceBiometric: (String, VerificationMethod) -> Pair<Boolean, String>
+    ) {
         if (_uiState.value.checkInBusy) return
         val emp = currentEmployee() ?: return
         val snap = data.value
         if (!snap.faceVerificationRequired) {
-            report(repository.checkOut(emp.id))
+            report(noFaceRule(emp.id))
             return
         }
         if (snap.serverFaceMatching && emp.facePhotoId == null) {
@@ -535,17 +562,17 @@ class AttendanceAppViewModel(
             return
         }
         if (repository.supportsFaceCapture) {
-            _uiState.update { it.copy(faceCapture = FaceCaptureMode.CHECK_OUT) }
+            _uiState.update { it.copy(faceCapture = mode) }
             return
         }
         // No in-app camera (iPhone): device Face ID.
         viewModelScope.launch {
-            val auth = repository.performBiometricAuth("Mawjood Attendance Verification", "Verify identity to check out")
+            val auth = repository.performBiometricAuth("Mawjood Attendance Verification", subtitle)
             if (!auth.success) {
                 showBanner("Biometric verification failed: ${auth.message}", isError = true)
                 return@launch
             }
-            report(repository.checkOut(emp.id, verificationMethod = auth.method))
+            report(deviceBiometric(emp.id, auth.method))
         }
     }
 

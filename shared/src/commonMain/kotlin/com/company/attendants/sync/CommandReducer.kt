@@ -250,10 +250,23 @@ object CommandReducer {
             val record = todayRecord(c.employeeId) ?: return fail("Please check in first.")
             if (record.checkOutMinute != null) return fail("Shift already checked out.")
             val active = record.breaks.lastOrNull { it.endMinute == null }
+            val faceOk = (c.selfiePhotoId != null && c.livenessPassed) ||
+                c.verificationMethod == VerificationMethod.FACE_BIOMETRIC
+            if (snap.faceVerificationRequired && !faceOk) {
+                return fail("Face verification is required for breaks.")
+            }
             val breaks = if (active == null) {
-                record.breaks + BreakLog(startMinute = c.minuteOfDay)
+                record.breaks + BreakLog(
+                    startMinute = c.minuteOfDay,
+                    startSelfiePhotoId = c.selfiePhotoId,
+                    startFaceMatchScore = c.faceMatchScore
+                )
             } else {
-                record.breaks.dropLast(1) + active.copy(endMinute = c.minuteOfDay)
+                record.breaks.dropLast(1) + active.copy(
+                    endMinute = c.minuteOfDay,
+                    endSelfiePhotoId = c.selfiePhotoId,
+                    endFaceMatchScore = c.faceMatchScore
+                )
             }
             val s = snap.copy(attendanceRecords = snap.attendanceRecords.map {
                 if (it.id == record.id) it.copy(breaks = breaks, synced = false) else it

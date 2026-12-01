@@ -46,6 +46,8 @@ import com.company.attendants.core.i18n.tr
 fun FaceVerificationScreen(
     isFieldVisit: Boolean,
     isCheckOut: Boolean = false,
+    /** null = not a break; true = going on a break; false = coming back. */
+    breakStart: Boolean? = null,
     onCaptured: (ByteArray) -> Unit,
     onFailed: (String) -> Unit,
     onCancel: () -> Unit,
@@ -82,6 +84,8 @@ fun FaceVerificationScreen(
                     when {
                         enrollName != null -> tr("মুখের ছবি: ", "Face photo: ", "صورة الوجه: ") + enrollName
                         isCheckOut -> tr("ছুটি (চলে যাওয়া) — মুখ যাচাই", "Check-out — face check", "الانصراف — التحقق من الوجه")
+                        breakStart == true -> tr("বিরতিতে যাচ্ছেন — মুখ যাচাই", "Starting break — face check", "بدء الاستراحة — التحقق من الوجه")
+                        breakStart == false -> tr("বিরতি শেষে ফিরছেন — মুখ যাচাই", "Back from break — face check", "العودة من الاستراحة — التحقق من الوجه")
                         isFieldVisit -> tr("ফিল্ড হাজিরা — মুখ যাচাই", "Field check-in — face check", "حضور ميداني — التحقق من الوجه")
                         else -> tr("হাজিরা — মুখ যাচাই", "Check-in — face check", "الحضور — التحقق من الوجه")
                     },
