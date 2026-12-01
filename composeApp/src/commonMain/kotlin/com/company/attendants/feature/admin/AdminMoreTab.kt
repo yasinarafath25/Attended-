@@ -242,6 +242,33 @@ internal fun AdminSettingsScreen(snapshot: AttendanceStateSnapshot, viewModel: A
         }
         item {
             Card(shape = RoundedCornerShape(16.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr("বিরতিতেও মুখ যাচাই", "Face check for breaks too", "التحقق من الوجه في الاستراحة"), fontWeight = FontWeight.Bold)
+                        Text(
+                            if (!snapshot.faceVerificationRequired) tr(
+                                "আগে উপরের \"হাজিরায় মুখ যাচাই\" চালু করুন।",
+                                "Turn on the face check above first.",
+                                "فعّل التحقق من الوجه أعلاه أولاً."
+                            ) else tr(
+                                "চালু করলে খাওয়া, নামাজ বা অন্য বিরতিতে যাওয়ার ও ফেরার সময়ও কর্মীকে মুখ দেখাতে হবে। বন্ধ থাকলে মুখ যাচাই শুধু আসা ও চলে যাওয়ার সময়।",
+                                "When on, staff also show their face when leaving for and returning from a break (meal, prayer...). When off, only at arrival and leaving.",
+                                "عند التشغيل يُطلب التحقق من الوجه عند بدء الاستراحة والعودة منها. عند الإيقاف فقط عند الحضور والانصراف."
+                            ),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.size(8.dp))
+                    Switch(
+                        checked = snapshot.breakFaceVerificationRequired && snapshot.faceVerificationRequired,
+                        enabled = snapshot.faceVerificationRequired,
+                        onCheckedChange = viewModel::setBreakFaceVerification
+                    )
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(tr("কর্মীরা কীভাবে অ্যাপে ঢুকবেন", "How staff sign in", "كيف يسجل الموظفون الدخول"), fontWeight = FontWeight.Bold)
                     Text(tr("১. ফোনে অ্যাপটি ইনস্টল করুন", "1. Install the app on their phone", "1. ثبّت التطبيق"))

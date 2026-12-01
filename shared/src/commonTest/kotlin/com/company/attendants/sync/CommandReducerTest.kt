@@ -37,9 +37,16 @@ class CommandReducerTest {
         assertEquals(AttendanceStatus.LATE, rec.status) // 08:40 > 08:00 + 15 grace
         assertEquals(25, rec.lateMinutes)
 
-        // Breaks (meal, prayer): face check when going and when coming back.
-        assertFalse(CommandReducer.apply(a.snapshot, env("b0", "EMP-01", AttendanceCommand.ToggleBreak("EMP-01", 13 * 60))).ok)
-        val goOut = CommandReducer.apply(a.snapshot, env("b1", "EMP-01",
+        // Breaks: no face check by default (one tap)...
+        val plain = CommandReducer.apply(a.snapshot, env("b00", "EMP-01", AttendanceCommand.ToggleBreak("EMP-01", 12 * 60)))
+        assertTrue(plain.ok, plain.message)
+        // ...only employees cannot change the rule; HR turns it on -> face check when going and coming back.
+        val worker = seed.employees.first { it.id == "EMP-02" }
+        assertTrue(CommandReducer.authorize(seed, worker, AttendanceCommand.SetBreakFaceVerification(true)) != null)
+        val strict = CommandReducer.apply(a.snapshot, env("pol", "EMP-03", AttendanceCommand.SetBreakFaceVerification(true)))
+        assertTrue(strict.snapshot.breakFaceVerificationRequired)
+        assertFalse(CommandReducer.apply(strict.snapshot, env("b0", "EMP-01", AttendanceCommand.ToggleBreak("EMP-01", 13 * 60))).ok)
+        val goOut = CommandReducer.apply(strict.snapshot, env("b1", "EMP-01",
             AttendanceCommand.ToggleBreak("EMP-01", 13 * 60, selfiePhotoId = "PH-b1", livenessPassed = true)))
         assertTrue(goOut.ok, goOut.message)
         val back = CommandReducer.apply(goOut.snapshot, env("b2", "EMP-01",

@@ -32,6 +32,7 @@ import com.company.attendants.sync.AttendanceCommand.UpdateBranch
 import com.company.attendants.sync.AttendanceCommand.ReviewFace
 import com.company.attendants.sync.AttendanceCommand.ResetFace
 import com.company.attendants.sync.AttendanceCommand.SetFaceVerification
+import com.company.attendants.sync.AttendanceCommand.SetBreakFaceVerification
 import com.company.attendants.domain.model.FaceReview
 import com.company.attendants.sync.AttendanceCommand.DeleteBranch
 import com.company.attendants.sync.AttendanceCommand.UpdateEmployee
@@ -87,7 +88,8 @@ object CommandReducer {
                 if (actor.role == UserRole.SUPER_ADMIN) null else "Only a Super Admin can rename the company."
             is CreateEmployee, is UpdateEmployee, is SetEmployeePin, is SetEmployeeActive,
             is UpsertShift, is DeleteShift, is UpdateBranch, is DeleteBranch, is ResetFace, is EnrollFace -> authorizeManagement(snapshot, actor, command)
-            is SetFaceVerification -> if (ManagementRules.canManagePeople(actor.role)) null else "Only Super Admin or HR can change this setting." 
+            is SetFaceVerification, is SetBreakFaceVerification ->
+                if (ManagementRules.canManagePeople(actor.role)) null else "Only Super Admin or HR can change this setting." 
             else -> if (isAdmin) null else "Admin access required."
         }
     }
@@ -157,6 +159,7 @@ object CommandReducer {
             is ResetFace -> ctx.resetFace(c)
             is EnrollFace -> ctx.enrollFace(c)
             is SetFaceVerification -> ctx.setFaceVerification(c)
+            is SetBreakFaceVerification -> ctx.setBreakFaceVerification(c)
         }
     }
 
@@ -252,7 +255,7 @@ object CommandReducer {
             val active = record.breaks.lastOrNull { it.endMinute == null }
             val faceOk = (c.selfiePhotoId != null && c.livenessPassed) ||
                 c.verificationMethod == VerificationMethod.FACE_BIOMETRIC
-            if (snap.faceVerificationRequired && !faceOk) {
+            if (snap.faceVerificationRequired && snap.breakFaceVerificationRequired && !faceOk) {
                 return fail("Face verification is required for breaks.")
             }
             val breaks = if (active == null) {
@@ -707,6 +710,15 @@ object CommandReducer {
                 "FACE_ENROLLED", "${emp.fullName} (${emp.employeeCode})", "Reference face photo added by HR."
             )
             return ok(s, "Face photo saved.")
+        }
+
+        fun setBreakFaceVerification(c: SetBreakFaceVerification): CommandOutcome {
+            val s = audit(
+                snap.copy(breakFaceVerificationRequired = c.required),
+                "BREAK_FACE_POLICY", if (c.required) "Break face check ON" else "Break face check OFF",
+                "Face check for breaks ${if (c.required) "required" else "not required"}."
+            )
+            return ok(s, if (c.required) "Face check for breaks is now on." else "Face check for breaks is now off.")
         }
 
         fun setFaceVerification(c: SetFaceVerification): CommandOutcome {

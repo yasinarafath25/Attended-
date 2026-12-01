@@ -204,9 +204,9 @@ class AttendanceService(
             is AttendanceCommand.CheckOut -> prepareFace(owned, c.employeeId, c.selfiePhotoId, "Check-out") { score ->
                 c.copy(faceMatchScore = score)
             }
-            is AttendanceCommand.ToggleBreak -> prepareFace(owned, c.employeeId, c.selfiePhotoId, "Break") { score ->
-                c.copy(faceMatchScore = score)
-            }
+            is AttendanceCommand.ToggleBreak ->
+                if (!state.snapshot.breakFaceVerificationRequired) Prepared(owned.copy(command = c.copy(faceMatchScore = null)))
+                else prepareFace(owned, c.employeeId, c.selfiePhotoId, "Break") { score -> c.copy(faceMatchScore = score) }
             is AttendanceCommand.EnrollFace -> {
                 if (!faceMatcher.enabled) return Prepared(owned)
                 val bytes = photos.get(c.photoId) ?: return Prepared(owned, MSG_PHOTO_NOT_UPLOADED)

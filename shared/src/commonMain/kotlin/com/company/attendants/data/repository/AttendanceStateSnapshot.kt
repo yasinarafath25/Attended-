@@ -31,6 +31,8 @@ data class AttendanceStateSnapshot(
     val offlineModeSimulated: Boolean = false,
     /** Company rule: check-in needs face verification (live selfie, or device Face ID on iPhone). */
     val faceVerificationRequired: Boolean = true,
+    /** Company rule (HR switch, off by default): breaks (meal, prayer...) also need a face check, going and coming back. */
+    val breakFaceVerificationRequired: Boolean = false,
     /** Set by the server: it matches every check-in selfie with the HR photo (no match = no attendance). */
     val serverFaceMatching: Boolean = false,
     val branches: List<Branch> = emptyList(),

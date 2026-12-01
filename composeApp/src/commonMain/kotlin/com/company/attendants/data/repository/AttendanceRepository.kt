@@ -460,6 +460,9 @@ class AttendanceRepository(
     fun setFaceVerification(required: Boolean, actorId: String) =
         dispatch(actorId, AttendanceCommand.SetFaceVerification(required))
 
+    fun setBreakFaceVerification(required: Boolean, actorId: String) =
+        dispatch(actorId, AttendanceCommand.SetBreakFaceVerification(required))
+
     suspend fun checkIn(
         employeeId: String,
         actorId: String,

@@ -222,6 +222,11 @@ sealed interface AttendanceCommand {
     @SerialName("set_face_verification")
     data class SetFaceVerification(val required: Boolean) : AttendanceCommand
 
+    /** HR turns the face check for breaks (meal, prayer...) on or off. */
+    @Serializable
+    @SerialName("set_break_face_verification")
+    data class SetBreakFaceVerification(val required: Boolean) : AttendanceCommand
+
     @Serializable
     @SerialName("update_company_name")
     data class UpdateCompanyName(val companyName: String) : AttendanceCommand

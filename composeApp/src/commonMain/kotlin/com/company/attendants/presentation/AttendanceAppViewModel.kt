@@ -468,6 +468,8 @@ class AttendanceAppViewModel(
 
     fun resetFace(employeeId: String) = report(repository.resetFace(employeeId, actorId))
 
+    fun setBreakFaceVerification(required: Boolean) = report(repository.setBreakFaceVerification(required, actorId))
+
     fun setFaceVerification(required: Boolean) = report(repository.setFaceVerification(required, actorId))
 
     /** Selfie / reference photo bytes (from the phone, or downloaded for HR). */
@@ -530,9 +532,13 @@ class AttendanceAppViewModel(
         deviceBiometric = { id, method -> repository.checkOut(id, verificationMethod = method) }
     )
 
-    /** Starting or ending a break (meal, prayer...): face check both ways. */
+    /** Starting or ending a break (meal, prayer...): face check both ways, only if HR turned it on. */
     fun toggleBreak() {
         val emp = currentEmployee() ?: return
+        if (!data.value.breakFaceVerificationRequired) {
+            report(repository.toggleBreak(emp.id))
+            return
+        }
         val today = data.value.attendanceRecords.firstOrNull { it.employeeId == emp.id && it.date == data.value.today }
         val onBreak = today?.breaks?.lastOrNull()?.let { it.endMinute == null } == true
         faceGate(

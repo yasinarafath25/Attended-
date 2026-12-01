@@ -302,6 +302,7 @@ private fun actionLabel(code: String): String = when (code) {
     "FACE_FLAGGED" -> tr("মুখ মেলেনি", "Face not matching", "وجه غير مطابق")
     "FACE_RESET" -> tr("মুখের ছবি রিসেট", "Face photo reset", "إعادة صورة الوجه")
     "FACE_POLICY" -> tr("মুখ যাচাই নিয়ম বদল", "Face check setting", "إعداد التحقق")
+    "BREAK_FACE_POLICY" -> tr("বিরতিতে মুখ যাচাই নিয়ম বদল", "Break face check setting", "إعداد التحقق في الاستراحة")
     "SHIFT_CREATED", "SHIFT_UPDATED", "SHIFT_DELETED" -> tr("শিফট বদল", "Shift changed", "تعديل وردية")
     "BRANCH_CREATED", "BRANCH_UPDATED", "BRANCH_DELETED", "GEOFENCE_UPDATED" -> tr("ব্রাঞ্চ বদল", "Branch changed", "تعديل فرع")
     "SALAFA_APPROVED" -> tr("অগ্রিম টাকা", "Salary advance", "سلفة")
