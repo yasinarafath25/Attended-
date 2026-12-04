@@ -261,7 +261,12 @@ class AttendanceAppViewModel(
         }
         val emp = repository.findEmployeeByCredentials(identifier, pin)
         if (emp == null) {
-            showBanner("Invalid credentials or PIN.", isError = true)
+            // Fresh phone without a server: nothing to sign in to yet — point to "New company".
+            showBanner(
+                if (portal == Portal.MANAGEMENT && !repository.hasLocalCompany) MSG_NO_LOCAL_COMPANY
+                else "Invalid credentials or PIN.",
+                isError = true
+            )
             return
         }
         if (portal == Portal.MANAGEMENT && !emp.role.hasAdminAccess) {
@@ -838,3 +843,4 @@ class AttendanceAppViewModel(
 private const val MSG_NO_FACE_PHOTO = "No face photo registered yet. Ask HR to add your photo."
 private const val MSG_NOT_MANAGEMENT = "This is not a management account. Go back and choose Employee."
 private const val MSG_LOCAL_COMPANY_EXISTS = "A company already exists on this phone. Sign in instead."
+private const val MSG_NO_LOCAL_COMPANY = "No company on this phone yet. Tap New company first, or enter your company server."

@@ -166,11 +166,11 @@ fun AuthScreen(
                         SegmentedButton(
                             selected = !signup, onClick = { signup = false },
                             shape = SegmentedButtonDefaults.itemShape(0, 2)
-                        ) { Text(tr("লগইন", "Sign in", "دخول")) }
+                        ) { Text(tr("লগইন", "Sign in", "دخول"), maxLines = 1) }
                         SegmentedButton(
                             selected = signup, onClick = { signup = true },
                             shape = SegmentedButtonDefaults.itemShape(1, 2)
-                        ) { Text(tr("নতুন কোম্পানি খুলুন", "Create company", "إنشاء شركة")) }
+                        ) { Text(tr("নতুন কোম্পানি", "New company", "شركة جديدة"), maxLines = 1) }
                     }
                     if (!signup) {
                         LoginCard(
@@ -288,11 +288,15 @@ private fun ServerField(value: String, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(tr("কোম্পানির সার্ভার", "Company server", "خادم الشركة")) },
-        placeholder = { Text("https://attendance.company.com") },
+        label = { Text(tr("কোম্পানির সার্ভার (ঐচ্ছিক)", "Company server (optional)", "خادم الشركة (اختياري)")) },
+        // No example address inside the box: it looked like a real, filled-in value.
         supportingText = {
             Text(
-                if (value.isBlank()) tr("খালি রাখলে: তথ্য শুধু এই ফোনে থাকবে (পরীক্ষার জন্য)", "Empty: data stays on this phone only (for trying out)", "فارغ: البيانات على هذا الهاتف فقط")
+                if (value.isBlank()) tr(
+                    "ঐচ্ছিক। এখন খালি রাখুন — তথ্য শুধু এই ফোনে থাকবে। সার্ভার চালু হলে এখানে তার ঠিকানা লিখবেন (যেমন https://attendance.9starbd.com)।",
+                    "Optional. Leave empty for now — data stays on this phone. When your server is ready, enter its address (e.g. https://attendance.example.com).",
+                    "اختياري. اتركه فارغًا الآن — البيانات على هذا الهاتف فقط."
+                )
                 else tr("সার্ভার: সব ফোনে তথ্য মিলে যাবে", "Server: data syncs to all phones", "الخادم: مزامنة البيانات")
             )
         },
